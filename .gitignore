@@ -28,6 +28,7 @@ backend/data/*
 frontend/node_modules/
 frontend/dist/
 frontend/build/
+frontend/stats.html
 .eslintcache
 
 # OS/IDE configs
@@ -51,3 +52,4 @@ docs/archive_proposals/
 docs/page*.png
 docs/v*page*.png
 docs/updated_page*.png
+backend/models/forecaster/test_predictions.parquet
