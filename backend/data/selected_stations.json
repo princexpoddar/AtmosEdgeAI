@@ -17,7 +17,8 @@
     "expected_samples": 57896,
     "completeness": 90.43,
     "missing_pct": 9.57,
-    "quality_score": 96.65
+    "quality_score": 96.65,
+    "elevation": 169.0
   },
   {
     "id": 5576,
@@ -37,7 +38,8 @@
     "expected_samples": 40652,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.48
+    "quality_score": 97.48,
+    "elevation": 273.0
   },
   {
     "id": 5551,
@@ -57,7 +59,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 235.0
   },
   {
     "id": 5548,
@@ -77,7 +80,8 @@
     "expected_samples": 40340,
     "completeness": 99.2,
     "missing_pct": 0.8,
-    "quality_score": 96.96
+    "quality_score": 96.96,
+    "elevation": 915.0
   },
   {
     "id": 5547,
@@ -97,12 +101,13 @@
     "expected_samples": 38517,
     "completeness": 98.8,
     "missing_pct": 1.2,
-    "quality_score": 95.36
+    "quality_score": 95.36,
+    "elevation": 871.0
   },
   {
     "id": 5667,
     "name": "Bhopal Chauraha, Dewas - MPPCB",
-    "city": "Bhopal",
+    "city": "Dewas",
     "state": "Madhya Pradesh",
     "latitude": 22.9682591,
     "longitude": 76.064118,
@@ -117,7 +122,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 560.0
   },
   {
     "id": 2586,
@@ -137,7 +143,8 @@
     "expected_samples": 57560,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 100.0
+    "quality_score": 100.0,
+    "elevation": 6.0
   },
   {
     "id": 5558,
@@ -157,7 +164,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 22.0
   },
   {
     "id": 5655,
@@ -177,7 +185,8 @@
     "expected_samples": 40676,
     "completeness": 93.16,
     "missing_pct": 6.84,
-    "quality_score": 95.11
+    "quality_score": 95.11,
+    "elevation": 20.0
   },
   {
     "id": 6359,
@@ -197,7 +206,8 @@
     "expected_samples": 39476,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 96.55
+    "quality_score": 96.55,
+    "elevation": 208.0
   },
   {
     "id": 6931,
@@ -217,7 +227,8 @@
     "expected_samples": 36982,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 94.55
+    "quality_score": 94.55,
+    "elevation": 217.0
   },
   {
     "id": 6358,
@@ -237,7 +248,8 @@
     "expected_samples": 36982,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 94.55
+    "quality_score": 94.55,
+    "elevation": 229.0
   },
   {
     "id": 6357,
@@ -257,7 +269,8 @@
     "expected_samples": 36646,
     "completeness": 98.97,
     "missing_pct": 1.03,
-    "quality_score": 93.92
+    "quality_score": 93.92,
+    "elevation": 220.0
   },
   {
     "id": 5570,
@@ -277,7 +290,8 @@
     "expected_samples": 40676,
     "completeness": 86.91,
     "missing_pct": 13.09,
-    "quality_score": 92.92
+    "quality_score": 92.92,
+    "elevation": 273.0
   },
   {
     "id": 6924,
@@ -297,7 +311,8 @@
     "expected_samples": 30746,
     "completeness": 85.67,
     "missing_pct": 14.33,
-    "quality_score": 84.55
+    "quality_score": 84.55,
+    "elevation": 206.0
   },
   {
     "id": 301,
@@ -317,7 +332,8 @@
     "expected_samples": 57800,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 100.0
+    "quality_score": 100.0,
+    "elevation": 222.0
   },
   {
     "id": 10844,
@@ -337,7 +353,8 @@
     "expected_samples": 38829,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 96.03
+    "quality_score": 96.03,
+    "elevation": 8.0
   },
   {
     "id": 6946,
@@ -357,7 +374,8 @@
     "expected_samples": 29499,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 88.57
+    "quality_score": 88.57,
+    "elevation": 8.0
   },
   {
     "id": 10896,
@@ -377,7 +395,8 @@
     "expected_samples": 24319,
     "completeness": 73.67,
     "missing_pct": 26.33,
-    "quality_score": 75.22
+    "quality_score": 75.22,
+    "elevation": 452.0
   },
   {
     "id": 5542,
@@ -397,7 +416,8 @@
     "expected_samples": 40676,
     "completeness": 86.75,
     "missing_pct": 13.25,
-    "quality_score": 92.87
+    "quality_score": 92.87,
+    "elevation": 241.0
   },
   {
     "id": 5662,
@@ -417,7 +437,8 @@
     "expected_samples": 40676,
     "completeness": 98.51,
     "missing_pct": 1.49,
-    "quality_score": 96.98
+    "quality_score": 96.98,
+    "elevation": 133.0
   },
   {
     "id": 10633,
@@ -437,7 +458,8 @@
     "expected_samples": 39788,
     "completeness": 88.87,
     "missing_pct": 11.13,
-    "quality_score": 92.9
+    "quality_score": 92.9,
+    "elevation": 5.0
   },
   {
     "id": 6950,
@@ -457,7 +479,8 @@
     "expected_samples": 29499,
     "completeness": 98.85,
     "missing_pct": 1.15,
-    "quality_score": 88.17
+    "quality_score": 88.17,
+    "elevation": 8.0
   },
   {
     "id": 2456,
@@ -477,7 +500,8 @@
     "expected_samples": 57896,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 100.0
+    "quality_score": 100.0,
+    "elevation": 124.0
   },
   {
     "id": 5659,
@@ -497,7 +521,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 122.0
   },
   {
     "id": 5657,
@@ -517,7 +542,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 116.0
   },
   {
     "id": 5569,
@@ -537,7 +563,8 @@
     "expected_samples": 40676,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 97.5
+    "quality_score": 97.5,
+    "elevation": 248.0
   },
   {
     "id": 6945,
@@ -557,7 +584,8 @@
     "expected_samples": 29499,
     "completeness": 96.75,
     "missing_pct": 3.25,
-    "quality_score": 87.44
+    "quality_score": 87.44,
+    "elevation": 18.0
   },
   {
     "id": 6948,
@@ -577,12 +605,13 @@
     "expected_samples": 29499,
     "completeness": 92.14,
     "missing_pct": 7.86,
-    "quality_score": 85.82
+    "quality_score": 85.82,
+    "elevation": 8.0
   },
   {
     "id": 6943,
     "name": "Mahape, Navi Mumbai - MPCB",
-    "city": "Mumbai",
+    "city": "Navi Mumbai",
     "state": "Maharashtra",
     "latitude": 19.1135051,
     "longitude": 73.008978,
@@ -597,12 +626,13 @@
     "expected_samples": 28948,
     "completeness": 86.94,
     "missing_pct": 13.06,
-    "quality_score": 83.56
+    "quality_score": 83.56,
+    "elevation": 8.0
   },
   {
     "id": 2583,
     "name": "Sector-6, Panchkula - HSPCB ",
-    "city": "Other",
+    "city": "Panchkula",
     "state": "Haryana",
     "latitude": 30.7057778,
     "longitude": 76.8531805556,
@@ -617,12 +647,13 @@
     "expected_samples": 57896,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 100.0
+    "quality_score": 100.0,
+    "elevation": 345.0
   },
   {
     "id": 10545,
     "name": "Civil Lines, Ajmer - RSPCB",
-    "city": "Other",
+    "city": "Ajmer",
     "state": "Rajasthan",
     "latitude": 26.470859,
     "longitude": 74.646594,
@@ -637,12 +668,13 @@
     "expected_samples": 39764,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 96.78
+    "quality_score": 96.78,
+    "elevation": 486.0
   },
   {
     "id": 6940,
     "name": "Kalal Majra, Khanna - PPCB",
-    "city": "Other",
+    "city": "Khanna",
     "state": "Punjab",
     "latitude": 30.736056,
     "longitude": 76.209694,
@@ -657,13 +689,14 @@
     "expected_samples": 39716,
     "completeness": 99.96,
     "missing_pct": 0.04,
-    "quality_score": 96.72
+    "quality_score": 96.72,
+    "elevation": 266.0
   },
   {
     "id": 2596,
     "name": "Solapur, Solapur - MPCB",
-    "city": "Other",
-    "state": "Other",
+    "city": "Solapur",
+    "state": "Maharashtra",
     "latitude": 17.6599188,
     "longitude": 75.9063906,
     "pollutants": "co,no,no2,nox,o3,pm10,pm25,relativehumidity,so2,temperature,wind_direction,wind_speed",
@@ -677,12 +710,13 @@
     "expected_samples": 57896,
     "completeness": 86.84,
     "missing_pct": 13.16,
-    "quality_score": 95.4
+    "quality_score": 95.4,
+    "elevation": 469.0
   },
   {
     "id": 5559,
     "name": "Collectorate, Gaya - BSPCB",
-    "city": "Other",
+    "city": "Gaya",
     "state": "Bihar",
     "latitude": 24.7955,
     "longitude": 84.9994,
@@ -697,7 +731,8 @@
     "expected_samples": 40676,
     "completeness": 92.21,
     "missing_pct": 7.79,
-    "quality_score": 94.78
+    "quality_score": 94.78,
+    "elevation": 115.0
   },
   {
     "id": 10599,
@@ -717,7 +752,8 @@
     "expected_samples": 24583,
     "completeness": 76.37,
     "missing_pct": 23.63,
-    "quality_score": 76.37
+    "quality_score": 76.37,
+    "elevation": 63.0
   },
   {
     "id": 10697,
@@ -737,7 +773,8 @@
     "expected_samples": 24583,
     "completeness": 76.09,
     "missing_pct": 23.91,
-    "quality_score": 76.27
+    "quality_score": 76.27,
+    "elevation": 53.0
   },
   {
     "id": 10670,
@@ -757,7 +794,8 @@
     "expected_samples": 24583,
     "completeness": 73.29,
     "missing_pct": 26.71,
-    "quality_score": 75.3
+    "quality_score": 75.3,
+    "elevation": 56.0
   },
   {
     "id": 5661,
@@ -777,7 +815,8 @@
     "expected_samples": 40196,
     "completeness": 88.73,
     "missing_pct": 11.27,
-    "quality_score": 93.18
+    "quality_score": 93.18,
+    "elevation": 576.0
   },
   {
     "id": "site_107",
@@ -797,6 +836,7 @@
     "expected_samples": 70177,
     "completeness": 100.0,
     "missing_pct": 0.0,
-    "quality_score": 98.0
+    "quality_score": 98.0,
+    "elevation": 222.0
   }
 ]
