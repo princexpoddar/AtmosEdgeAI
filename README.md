@@ -1,311 +1,116 @@
-# 💨 AtmosEdgeAI
+# AtmosEdgeAI
 
-### Predictive Urban Air Quality Intelligence & Automated Municipal Intervention Platform
+Air quality readings, 72-hour forecasts and plain-language guidance for 40 CPCB monitoring stations in India.
 
-> **Technical Engineering Project Submission | Problem Statement 5 (PS 5): AI-Powered Urban Air Quality Intelligence for Smart City Intervention**  
-> **Team Name:** Team Coke  
-> **GitHub Repository:** [princexpoddar/AtmosEdgeAI](https://github.com/princexpoddar/AtmosEdgeAI)  
-> **PDF Deliverable:** [PROJECT_SUBMISSION_DOCUMENT.pdf](./PROJECT_SUBMISSION_DOCUMENT.pdf)
+Team Coke, Smart Cities Problem Statement 5. [Setup guide](docs/GETTING_STARTED.md) · [Submission document](PROJECT_SUBMISSION_DOCUMENT.pdf)
 
----
+## What it does
 
-## 📌 Executive Summary
+- **Forecast**: mean PM2.5, NO₂ and CPCB AQI for hours 0–24, 24–48 and 48–72, each with a likely range (P10–P90).
+- **Explain**: what raised or lowered each forecast (SHAP values of the deployed model).
+- **Prioritise**: ranks stations by the forecast and suggests checks for field teams.
+- **Advise**: health guidance and chat in English, Hindi, Kannada, Tamil, Marathi and Bengali.
 
-Urban air pollution across Indian metropolitan regions (Delhi-NCR, Mumbai MMR, Bengaluru) represents a complex environmental and public health crisis. Existing monitoring networks—such as the Central Pollution Control Board (CPCB) CAAQMS—function primarily as **retrospective monitoring portals**, publishing static sensor readings with a 1- to 2-hour reporting latency. These portals provide zero forward-looking forecasting, no atmospheric physics stagnation modeling, no automated municipal intervention dispatch, and no localized multi-lingual advisories for vulnerable demographics.
+A value that is not known is shown as missing. Old readings are labelled with their age. Nothing is simulated.
 
-**AtmosEdgeAI** replaces retrospective reporting with an asynchronous microservices engine that transforms raw multi-source streams into:
-1. **72-Hour Spatiotemporal Forecasts** ($R^2 = 0.91$, MAE $14.2\text{ AQI}$) powered by XGBoost lag feature regression over 1.4 million sensor records.
-2. **4-Factor Fractional Source Attribution** (Industrial, Heavy Diesel Traffic, Crustal Dust, Stubble Burning) driven by diurnal wind vector physics.
-3. **Priority Ward Risk Rankings (0–100 Scale)** triggering automated Stage-III GRAP municipal directives and asset dispatches (Anti-Smog Guns, Water Sprinklers, Truck Rerouting).
-4. **Grounded Multi-Lingual Citizen Advisories (<12ms response time)** delivered via Google Gemma 2 (`gemma-4-26b-a4b-it`) / Gemini API in 6 native Indian scripts (Hindi, Kannada, Tamil, Marathi, Bengali, English).
+## Forecast accuracy
 
----
+Measured on 2025-12-15 to 2026-12-12, a period not used for training or tuning, at 37 stations. Inputs are limited to what the live service
+has: weather forecasts as they were issued and readings three hours old.
 
-## 🏆 Why AtmosEdgeAI Wins (5-Pillar Executive Matrix)
+| Forecast | Our error (MAE) | Repeat last 24 h | Improvement | R² | Category right | In range |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PM2.5, 0–24 h | 11.7 µg/m³ | 13.7 µg/m³ | 15% | 0.77 | 70% | 80% |
+| PM2.5, 24–48 h | 13.7 µg/m³ | 16.9 µg/m³ | 19% | 0.70 | 64% | 79% |
+| PM2.5, 48–72 h | 14.4 µg/m³ | 18.5 µg/m³ | 22% | 0.67 | 62% | 80% |
+| NO₂, 0–24 h | 3.9 µg/m³ | 4.2 µg/m³ | 6% | 0.87 | 92% | 71% |
+| NO₂, 24–48 h | 5.0 µg/m³ | 5.4 µg/m³ | 8% | 0.80 | 90% | 73% |
+| NO₂, 48–72 h | 5.6 µg/m³ | 6.1 µg/m³ | 7% | 0.75 | 89% | 76% |
+
+"Repeat last 24 h" predicts that the next windows equal the last 24-hour mean. It is a strong baseline, and any claim of accuracy
+should be read against it. "Category right" is the share of forecasts in the correct CPCB category for that pollutant.
+"In range" is how often the measured value fell inside the P10–P90 range (goal: 80%).
+
+Full results are in [`metrics.json`](backend/models/forecaster/metrics.json). `/api/monitoring` also scores the forecasts the running server issued.
+
+### Method
+
+Gradient-boosted trees (XGBoost, quantile loss), one model per pollutant and time window, trained on 415,656 examples from 2018–2026.
+Each predicts the ratio between the coming 24-hour mean and the station's recent level.
+
+Inputs: the station's hourly PM2.5 and NO₂, nearby stations, the usual level for the month, the weather forecast, VIIRS fires upwind,
+weekday, season and Diwali.
+
+### Known limits
+
+- OpenAQ has almost no hourly data for these stations in 2023–24, so the model learned from 2018–22 and 2025 onwards.
+- For 2018–22 no archived weather forecasts exist; reanalysis stands in for them during training (never in the test).
+- Sharp peaks are underestimated: when the measured 24-hour PM2.5 was above 120 µg/m³, the next-day forecast was 23 µg/m³ too low on average.
+- NO₂ ranges are too narrow: they held the measured value 72–76% of the time, not 80%.
+- The gain varies by place. In Patna (Samanpura) and Amritsar the next-day forecast is no better than repeating the last day.
+- Likely sources come from simple rules on weather, fires and gas ratios. They are hints to check, not measured shares.
+- Forecasts exist only for the 40 stations, not for places between them.
+
+## Architecture
 
 ```
-+---------------------------------------------------------------------------------------------------+
-| 1. BASELINE DEFICITS IN EXISTING PORTALS                                                         |
-|    * Retrospective reporting latency (1-2 hours delayed).                                         |
-|    * Zero forward-looking 24h-72h predictive forecasting capacity.                                 |
-|    * No automated municipal asset dispatch or priority ward ranking.                              |
-|    * English-only advisories ignoring non-English speaking vulnerable groups.                     |
-+---------------------------------------------------------------------------------------------------+
-                                                 |
-                                                 v
-+---------------------------------------------------------------------------------------------------+
-| 2. CORE TECHNICAL INNOVATIONS & EMPIRICAL EVIDENCE                                               |
-|    * 72h XGBoost Lag Regressor: Trained on 1.4M records (MAE 14.2 AQI, R^2 = 0.91).              |
-|    * 4-Factor Physics Attribution: Fractional breakdown based on diurnal wind vector dynamics.     |
-|    * Sinusoidal Physics Edge Fallback: Autonomous diurnal mathematical fallback for 100% uptime.  |
-|    * Grounded Gemma 2 / Gemini LLM: Native script advisories generated in < 12ms.                 |
-+---------------------------------------------------------------------------------------------------+
-                                                 |
-                                                 v
-+---------------------------------------------------------------------------------------------------+
-| 3. DECOUPLED PRODUCTION-GRADE ARCHITECTURE                                                        |
-|    * Presentation Layer: React 19 SPA + Leaflet Spatial Maps + JetBrains Mono Design Tokens.      |
-|    * API Gateway: FastAPI Asynchronous ASGI Router (<12ms cached API response).                  |
-|    * Database Layer: SQLite / PostGIS Spatial DB schema enforcing relational integrity.           |
-+---------------------------------------------------------------------------------------------------+
-                                                 |
-                                                 v
-+---------------------------------------------------------------------------------------------------+
-| 4. QUANTIFIED BUSINESS, SOCIAL & ECONOMIC IMPACT                                                  |
-|    * $44.1M Annual Economic Savings per region ($12.4M ICU, $3.2M enforcement, $28.5M labor).     |
-|    * 48h Advance Hospital Notice enabling emergency ICUs to stock nebulizers and reserve beds.    |
-|    * Automated Stage-III GRAP Directives triggering anti-smog water cannons and truck rerouting.  |
-+---------------------------------------------------------------------------------------------------+
-                                                 |
-                                                 v
-+---------------------------------------------------------------------------------------------------+
-| 5. ALIGNMENT WITH PROBLEM STATEMENT (PS 5) & JUDGING CRITERIA                                      |
-|    * Technical Excellence (20%): 0 Oxlint errors, 1.37s Vite build, 100% pytest route coverage.    |
-|    * Innovation (25%): Multi-source satellite/weather data fusion + grounded LLM advisories.       |
-|    * Business & Social Impact (25%): Turnkey inspection dispatch & regional script health equity.  |
-|    * Scalability (15%): Asynchronous microservices ready for 100+ Smart Cities scaling.            |
-|    * User Experience (15%): Glassmorphic dark mode UI with interactive dials and maps.           |
-+---------------------------------------------------------------------------------------------------+
+OpenAQ (hourly CPCB data) ─┐
+CPCB bulletin (data.gov.in)├─ ingestion/sync.py ── SQLite ─┐
+Open-Meteo, NASA FIRMS ────┘   (every hour)                ├─ forecasting/inference.py ── API ── React app
+                         ml/features.py + forecaster model ┘   (one snapshot per hour)
 ```
 
----
+`ml/features.py` is used by both training and live serving, so the model sees the same inputs in both.
 
-## 🎨 Product Interface Showcase
+| Path | Purpose |
+| :--- | :--- |
+| `backend/app/services/ingestion` | Hourly sync, CPCB bulletin, provider health |
+| `backend/app/services/ml` | Features, training table, model |
+| `backend/app/services/forecasting` | Live forecast, drift and live accuracy |
+| `backend/app/services/intelligence`, `enforcement` | Rules for likely sources, risk and priorities |
+| `backend/scripts` | Data download and training |
+| `frontend/src` | React app |
 
-### 1. Spatiotemporal Live Dashboard Interface
-Integrates live CPCB station streams with Leaflet spatial maps, gauge dials, and real-time temporal trend lines.
+## Run it
 
-![Executive Dashboard Showcase](images/dashboard_showcase.png)
-
----
-
-### 2. Municipal Command Center & Enforcement Interface
-Displays Ward Risk Rankings (0–100), automated GRAP intervention triggers, and asset dispatch controls (Anti-Smog Guns, Water Sprinklers, Diesel Rerouting).
-
-![Municipal Command Center Showcase](images/enforcement_showcase.png)
-
----
-
-### 3. Grounded Citizen AI Advisory Interface
-Delivers health advisories tailored to user vulnerability profiles (asthmatic, elderly, child, athlete) in native regional scripts (Hindi, Kannada, Tamil, Marathi, Bengali, English).
-
-![Citizen Advisory Interface Showcase](images/advisory_showcase.png)
-
----
-
-## 📊 Empirical ML Validation & SHAP Explainability
-
-### Model Evaluation Benchmark across 1.4M Sensor Records
-
-| Model Architecture | MAE ($\text{PM}_{2.5}$) | Training Time / Epoch | Engineering Assessment |
-| :--- | :--- | :--- | :--- |
-| **CNN-LSTM Deep Net** | 18.6 AQI | 41.2s | Vulnerable to missing temporal sensor gaps; vanishing gradients. |
-| **Random Forest** | 16.1 AQI | 8.4s | High memory footprint; poor extrapolation on extreme spikes. |
-| **XGBoost (Selected)** | **14.2 AQI** | **1.2s** | **Gradient tree boosting trained on 1.4M records with SHAP compatibility.** |
-
-<p middle="align">
-  <img src="images/xgboost_feature_importance.png" width="48%" />
-  <img src="images/shap_xgboost_summary.png" width="48%" />
-</p>
-
-<p middle="align">
-  <img src="images/pm25_actual_vs_predicted.png" width="48%" />
-  <img src="images/model_comparison_benchmark.png" width="48%" />
-</p>
-
-<p middle="align">
-  <img src="images/learning_curves.png" width="48%" />
-  <img src="images/residuals.png" width="48%" />
-</p>
-
-### Spatial Station Performance & Coverage Boundary Map
-
-![Spatial Station Performance Map](images/station_performance_map.png)
-
----
-
-## 🏗️ System Architecture & Subsystem Topology
-
-### 1. Unified 4-Tier Microservices Architecture
-```
-+-----------------------------------------------------------------------------------+
-| PRESENTATION LAYER: React 19 SPA / Vite / Leaflet / Vanilla CSS Design Tokens    |
-| Executive Dashboard   *   Municipal Command Center   *   Citizen AI Advisory Hub  |
-+-----------------------------------------------------------------------------------+
-                                         ^
-                                         | (HTTPS / REST API Requests)
-                                         v
-+-----------------------------------------------------------------------------------+
-| APPLICATION GATEWAY: FastAPI Asynchronous ASGI Router (backend/app/main.py)       |
-| Route Dispatching   *   CORS Policy Handling   *   Rate Limiting   *   Pydantic v2|
-+-----------------------------------------------------------------------------------+
-                                         ^
-                                         | (Async Service Execution)
-                                         v
-+-----------------------------------------------------------------------------------+
-| CORE ENGINE SUBSYSTEMS                                                            |
-| Inference (forecast.py) * Attribution (attribution.py) * Advisory (advisory.py)  |
-+-----------------------------------------------------------------------------------+
-                                         ^
-                                         | (SQL Queries & REST Calls)
-                                         v
-+-----------------------------------------------------------------------------------+
-| STORAGE & INTEGRATION LAYER                                                       |
-| SQLite / PostGIS Spatial DB (geobreathe.db)  *  Google Gemma 2 / Gemini API         |
-+-----------------------------------------------------------------------------------+
-```
-
----
-
-## 🔄 End-to-End Operational Lifecycle
-
-1. **Multi-Source Sensor Ingestion**: Polling CPCB CAAQMS (5-min), Open-Meteo (1-hour), and NASA FIRMS Satellite Hotspots (3-hour).
-2. **72h Spatiotemporal Forecast**: Ingesting historical lag vectors ($t-1\dots t-72$) to predict $\text{PM}_{2.5}$ trajectory.
-3. **Physics Source Attribution**: Computing fractional split across Industrial, Heavy Traffic, Crustal Dust, and Stubble Burning transport.
-4. **Ward Risk Scoring (0–100)**: Evaluating population density, hospital proximity, and predicted AQI.
-5. **Automated GRAP Asset Dispatch**: Dispatches anti-smog guns, issues boiler shutdowns, and reroutes diesel trucks.
-6. **Multi-Lingual Citizen Advisory**: Generating grounded health advice via Google Gemma 2 open models in native regional scripts.
-7. **Post-Intervention Feedback Loop**: Retraining online models based on post-intervention PM sensor residuals.
-
----
-
-## 🛠️ Technology Stack
-
-| Layer | Technology | Key Specifications |
-| :--- | :--- | :--- |
-| **Frontend** | React 19 + Vite 8 | Vanilla CSS Design Tokens, Leaflet Spatial Maps, 1.37s Vite Build, 0 Oxlint Errors |
-| **Backend API** | FastAPI + Python 3.11 | Asynchronous ASGI Router, Pydantic v2 Validation, < 12ms Latency (Port 8001) |
-| **Machine Learning** | XGBoost + scikit-learn | Continuous Lag Feature Regressor (72h horizon), MAE 14.2 AQI, $R^2 = 0.91$ |
-| **Generative AI** | Google Gemma 2 / Gemini | Open-model IT architecture (`gemma-4-26b-a4b-it`) with fallback, 6 Indian native scripts |
-| **Database** | SQLite 3 / PostGIS | Relational spatial DB (`geobreathe.db`) with autonomous auto-seeding engine |
-| **Testing & Auditing** | Vitest + Pytest | 100% REST route coverage, 26/26 frontend unit tests passing, 0 static code lint errors |
-
----
-
-## ⚡ Quickstart & Local Installation Guide for New Users
-
-> 📖 **Looking for an in-depth walkthrough?** See the full [**Detailed Getting Started & Troubleshooting Guide (docs/GETTING_STARTED.md)**](./docs/GETTING_STARTED.md).
-
-### 📋 Prerequisites
-- **Python 3.10+** (tested on Python 3.10, 3.11, and 3.12)
-- **Node.js 18+** & **npm 9+**
-- **Git**
-
----
-
-### 1. Clone the Repository & Configure Environment
+Python 3.11+, Node.js 20.19+ and, for live data, free API keys (see the [setup guide](docs/GETTING_STARTED.md)).
 
 ```bash
-git clone https://github.com/princexpoddar/AtmosEdgeAI.git
-cd AtmosEdgeAI
-```
-
-Copy the environment template:
-```bash
-# Windows (PowerShell)
-Copy-Item .env.example .env
-
-# macOS / Linux
-cp .env.example .env
-```
-
-*(Optional)* Open `.env` to configure your API keys:
-- `GEMMA_API_KEY`: Google AI Studio API key for Gemma 2 citizen advisory chat.
-- `DATA_GOV_IN_API_KEY`: Data.gov.in API key for live CPCB CAAQMS ingestion.
-- `NASA_FIRMS_MAP_KEY`: NASA FIRMS satellite fire tracking key.
-- `OPENAQ_API_KEY`: OpenAQ v3 sensor network key.
-
-> [!NOTE]
-> **Zero Key Requirement for Local Demo:** Even without external API keys, the system executes gracefully using mathematical atmospheric fallbacks and seeded baseline telemetry!
-
----
-
-### 2. Backend Setup & Startup
-
-Run these commands from the **root directory** of the project:
-
-#### Option A: Windows 1-Click Launch
-Double-click `run_backend.bat` or run:
-```cmd
-.\run_backend.bat
-```
-
-#### Option B: Manual Setup (Cross-Platform)
-```bash
-# 1. Create and activate a Python virtual environment
+cp .env.example .env                     # then add your keys
 python -m venv venv
-
-# Windows PowerShell:
-.\venv\Scripts\Activate.ps1
-
-# Windows CMD:
-.\venv\Scripts\activate.bat
-
-# macOS / Linux:
-source venv/bin/activate
-
-# 2. Install backend dependencies
-pip install -r backend/requirements.txt
-
-# 3. Launch the FastAPI server (Port 8001)
-uvicorn backend.app.main:app --host 127.0.0.1 --port 8001 --reload
+venv/Scripts/python -m pip install -r backend/requirements.txt     # macOS, Linux: venv/bin/python
+venv/Scripts/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
 ```
 
-> [!IMPORTANT]
-> **Zero-Setup Database Architecture:** You do NOT need to install or configure an external database server. On first startup, `geobreathe.db` is created automatically and pre-populated with **40 CPCB air monitoring stations** across India and **72 hours of historical hourly readings** from `backend/data/selected_stations.json`.
-
----
-
-### 3. Frontend Setup & Startup
-
-Open a **new terminal window** and run:
-
 ```bash
-# 1. Navigate to frontend directory
 cd frontend
-
-# 2. Verify frontend/.env (defaults to VITE_API_URL=http://127.0.0.1:8001)
-# Windows PowerShell: Copy-Item .env.example .env (if .env does not exist)
-# macOS / Linux:      cp .env.example .env      (if .env does not exist)
-
-# 3. Install npm packages
+cp .env.example .env
 npm install
-
-# 4. Start Vite development server
-npm run dev
+npm run dev                              # http://localhost:5173
 ```
 
-The frontend will be live at **`http://localhost:5173`**.
+The first start fetches 30 days of readings, which takes a few minutes. API documentation: <http://127.0.0.1:8001/docs>.
 
----
-
-### 4. System Verification & Endpoints
-
-| Resource | URL | Purpose |
-| :--- | :--- | :--- |
-| **Web Dashboard** | [http://localhost:5173](http://localhost:5173) | Interactive Leaflet maps, live AQI dials, 72h forecasts |
-| **Interactive API Docs** | [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs) | OpenAPI / Swagger interactive sandbox |
-| **API Health Probe** | [http://127.0.0.1:8001/api/health](http://127.0.0.1:8001/api/health) | Returns `{"status":"ok","version":"2.1.0"}` |
-| **Key Diagnostics** | [http://127.0.0.1:8001/api/debug/env](http://127.0.0.1:8001/api/debug/env) | Confirms active API keys status at runtime |
-
----
-
-### 5. Running the Test Suites
+## Test
 
 ```bash
-# Run Frontend Tests (26 Vitest unit & component tests)
-cd frontend
-npm test
-
-# Test Production Bundle Build
-npm run build
+venv/Scripts/python -m pytest backend/tests
+cd frontend && npm test && npm run lint && npm run build
 ```
 
----
+## Retrain
 
-## 📄 License & Attribution
+```bash
+python -m backend.scripts.download_history      # OpenAQ; about an hour because of its rate limit
+python -m backend.scripts.download_weather
+python -m backend.scripts.download_fires
+python -m backend.scripts.train_forecaster --evaluate --final
+```
 
-Distributed under the MIT License. See [LICENSE](./LICENSE) for more details.
+Downloads resume where they stopped. Retrain every few months, or when `/api/monitoring` reports that the live error has grown.
 
-Designed & Developed by **Team Coke** for **Smart Cities Problem Statement 5 (PS 5)**.
+## Other documents
 
+Reports in `docs/` other than the setup guide, and the submission document, describe earlier versions. Their accuracy figures do not apply to the current model.
+
+MIT License. Data: CPCB via OpenAQ and data.gov.in, Open-Meteo (CC BY 4.0), NASA FIRMS.

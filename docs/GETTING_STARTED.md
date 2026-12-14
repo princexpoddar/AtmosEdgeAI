@@ -10,13 +10,13 @@ Ensure you have the following installed before starting:
 
 | Tool | Minimum Version | Recommended Version | Verification Command |
 | :--- | :--- | :--- | :--- |
-| **Python** | 3.10+ | 3.11 / 3.12 | `python --version` |
-| **Node.js** | 18.0+ | 20.x or 22.x LTS | `node --version` |
+| **Python** | 3.11+ | 3.12 / 3.13 | `python --version` |
+| **Node.js** | 20.19+ | 22.x LTS | `node --version` |
 | **npm** | 9.0+ | 10.x | `npm --version` |
 | **Git** | 2.30+ | Latest | `git --version` |
 
 > [!NOTE]
-> No external database server (PostgreSQL/MySQL) or Redis cache is required for local evaluation. The system uses an embedded SQLite database with an autonomous auto-seeding engine.
+> No external database server (PostgreSQL/MySQL) or Redis cache is required for local evaluation. The system uses an embedded SQLite database that fills itself from the live data sources.
 
 ---
 
@@ -33,7 +33,7 @@ If you are on Windows, you can start the backend instantly:
    ```powershell
    Copy-Item .env.example .env
    ```
-3. Run the backend batch script (automatically activates virtualenv, runs migrations, and starts the API on port 8001):
+3. Run the backend batch script (after Step 3 below has created `venv`; it starts the API on port 8001):
    ```cmd
    .\run_backend.bat
    ```
@@ -88,13 +88,12 @@ GEMINI_API_KEY=your_google_ai_studio_api_key_here
 #### API Keys Reference:
 | Key | Purpose | Required? | Fallback Behavior if Omitted |
 | :--- | :--- | :--- | :--- |
-| `GEMMA_API_KEY` | Powers the multi-lingual AI Citizen Advisory Chatbot using Google Gemma 2 open models | Recommended | Uses physics-grounded rule-based health recommendations |
-| `DATA_GOV_IN_API_KEY` | Live syncing with CPCB CAAQMS stations across India | Optional | Uses the seeded database of 40 stations with realistic diurnal data |
-| `NASA_FIRMS_MAP_KEY` | Satellite stubble burning / thermal anomaly detection | Optional | Fallback calculates upwind stubble burning factor from synthetic models |
-| `OPENAQ_API_KEY` | Secondary validation sensor network | Optional | Uses internal telemetry and SQLite cache |
+| `OPENAQ_API_KEY` | Hourly PM2.5 and NO₂ from CPCB monitors | **Yes, for live data** | Only the CPCB bulletin is used; charts stay empty |
+| `DATA_GOV_IN_API_KEY` | CPCB national bulletin, the backup for stations whose hourly feed is down | Recommended | Those stations show "No recent data" |
+| `NASA_FIRMS_MAP_KEY` | Active fires upwind of each station | Recommended | Forecasts run without fire data |
+| `GEMMA_API_KEY` or `GEMINI_API_KEY` | Health chat | Optional | Built-in advice is used instead |
 
-> [!TIP]
-> **Zero Key Requirement for Local Demo:** Even if you do not provide any external API keys, the entire application (Spatial Map, XGBoost 72h Forecasts, 4-Factor Source Attribution, Ward Enforcement Directives, and Citizen Health Guidelines) runs seamlessly using autonomous mathematical fallbacks and seeded baseline telemetry!
+Weather (Open-Meteo) needs no key. Without keys the app starts but shows missing data. It does not invent readings.
 
 ---
 
@@ -129,27 +128,17 @@ pip install -r backend/requirements.txt
 ```
 
 > [!NOTE]
-> Installing packages like `torch`, `xgboost`, and `scikit-learn` may take 1–2 minutes depending on your internet connection.
+> The trained model is part of the repository, so no training is needed to run the app.
 
 #### 3.3 Start the FastAPI Backend Server
 
 Run Uvicorn from the **root directory** so package paths resolve correctly:
 
 ```bash
-uvicorn backend.app.main:app --host 127.0.0.1 --port 8001 --reload
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
 ```
 
-You should see output similar to:
-```text
-INFO:     Will watch for changes in these directories: ['...']
-INFO:     Initializing database...
-INFO:     Auto-seeding 40 CPCB stations and 72h baseline readings from selected_stations.json...
-INFO:     Successfully seeded 40 stations and 72h baseline readings.
-INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
-```
-
-> [!IMPORTANT]
-> **Zero-Setup Database Architecture:** You do NOT need to run database migrations, import SQLite dumps, or create tables. On first boot, `backend/app/main.py` detects if `geobreathe.db` exists. If not, it creates all tables and populates all 40 CPCB monitoring stations and 72 hours of historical hourly readings directly from [`backend/data/selected_stations.json`](../backend/data/selected_stations.json).
+On the first start the server creates `backend/geobreathe.db`, registers the 40 stations and downloads 30 days of readings in the background. This takes a few minutes; stations fill in as it finishes. After that it updates every hour. Set `AUTO_SYNC=0` to turn the hourly update off.
 
 ---
 
@@ -191,7 +180,7 @@ npm run dev
 
 You will see:
 ```text
-  VITE v6.x.x  ready in 240 ms
+  VITE v8.x.x  ready in 240 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
@@ -206,12 +195,12 @@ Now open **`http://localhost:5173`** in your browser!
 
 | Service | Protocol | Local URL | Description |
 | :--- | :--- | :--- | :--- |
-| **Frontend UI** | HTTP | `http://localhost:5173` | React 19 Single-Page App with Dark/Light theme, Leaflet maps, and real-time dials |
+| **Frontend UI** | HTTP | `http://localhost:5173` | React 19 Single-Page App with Dark/Light theme, Leaflet maps, and AQI dials |
 | **Backend API** | HTTP | `http://127.0.0.1:8001` | FastAPI REST API Gateway |
 | **Interactive Docs** | Swagger | `http://127.0.0.1:8001/docs` | OpenAPI documentation with interactive "Try It Out" test sandbox |
 | **ReDoc Specs** | ReDoc | `http://127.0.0.1:8001/redoc` | Alternative clean REST endpoint documentation |
-| **Health Check** | JSON | `http://127.0.0.1:8001/api/health` | System health probe (`{"status":"ok","version":"2.1.0"}`) |
-| **Key Diagnostics** | JSON | `http://127.0.0.1:8001/api/debug/env` | Verifies which external keys are currently active |
+| **Health Check** | JSON | `http://127.0.0.1:8001/api/health` | System health probe (`{"status":"ok","version":"3.0.0"}`) |
+| **Data sources** | JSON | `http://127.0.0.1:8001/api/v1/diagnostics/providers` | Whether each data provider answered |
 
 ---
 
@@ -228,28 +217,21 @@ curl http://127.0.0.1:8001/api/health
 # 2. Check 40 Stations
 curl http://127.0.0.1:8001/api/stations
 
-# 3. Check 72h Continuous Forecast for Punjabi Bagh (ID: 6924)
-curl http://127.0.0.1:8001/api/stations/6924/forecast
+# 3. Forecast for the next three 24-hour windows for Punjabi Bagh (ID: 6357)
+curl http://127.0.0.1:8001/api/stations/6357/forecast
 
 # 4. Check Municipal Enforcement Ward Rankings
 curl http://127.0.0.1:8001/api/v1/enforcement
 ```
 
-### 2. Run Frontend Test Suite (Vitest)
+### 2. Run the tests
 
-In the `frontend` folder:
 ```bash
+python -m pytest backend/tests        # from the project root, with venv active
+cd frontend
 npm test
-```
-All 26 unit and component tests should pass green.
-
-### 3. Build Frontend for Production
-
-To test production bundling:
-```bash
 npm run build
 ```
-Vite will compile and output clean distribution files to `frontend/dist` in approximately 1.5–2.0 seconds with zero lint errors.
 
 ---
 
@@ -257,16 +239,10 @@ Vite will compile and output clean distribution files to `frontend/dist` in appr
 
 Once `http://localhost:5173` is loaded:
 
-1. **Executive Dashboard (`/dashboard`)**:
-   - Interactive Leaflet map displaying 40 stations across Delhi-NCR and major metropolitan clusters.
-   - Click on any station marker (e.g., *Punjabi Bagh*, *Anand Vihar*, *RK Puram*) to load real-time AQI dials, 72h continuous forecast charts, and fractional source attribution (Crustal Dust, Diesel Traffic, Stubble Smoke, Industrial Emissions).
-2. **Municipal Command Center (`/command-center`)**:
-   - View priority ward risk rankings computed via dynamic risk scoring.
-   - Review active Stage-III GRAP directives and dispatch municipal assets (anti-smog water cannons, truck rerouting).
-3. **Citizen AI Advisory (`/advisory`)**:
-   - Select your vulnerability persona (General Public, Asthmatic, Elderly, Child, Outdoor Worker).
-   - Chat in 6 Indian languages (Hindi, Kannada, Tamil, Marathi, Bengali, English).
-   - Powered by Google Gemma 2 open model architecture with instant streaming responses.
+1. **Dashboard (`/dashboard`)**: map and list of the 40 stations, current readings with their age, the three forecast windows with likely ranges, recent trends and what moved the forecast.
+2. **Forecast (`/predictor`)**: one station and one time window in detail.
+3. **Municipal Command Center (`/enforcement`)**: stations ranked by the forecast, suggested checks, and a city comparison.
+4. **Citizen AI Advisory (`/advisory`)**: health questions in six languages.
 
 ---
 
@@ -276,7 +252,7 @@ Once `http://localhost:5173` is loaded:
 - **Cause:** You ran `uvicorn` from inside the `backend/` folder instead of the project root.
 - **Fix:** `cd` back to the repository root and run:
   ```bash
-  uvicorn backend.app.main:app --host 127.0.0.1 --port 8001 --reload
+  uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
   ```
 
 ### 2. Port `8001` or `5173` is already in use
@@ -300,12 +276,11 @@ Once `http://localhost:5173` is loaded:
   ```
   Then re-run `.\venv\Scripts\Activate.ps1`.
 
-### 4. How do I reset or re-seed the SQLite database?
-- Simply delete `geobreathe.db` in the repository root while the backend is stopped:
-  ```powershell
-  Remove-Item geobreathe.db
-  ```
-  When you next start the backend, it will automatically recreate the database and re-seed all 40 stations and 72-hour baselines from `backend/data/selected_stations.json`.
+### 4. How do I reset the database?
+Stop the backend and delete `backend/geobreathe.db`. The next start creates it again and downloads 30 days of readings. Older stored history is lost.
+
+### 5. A station shows "No recent data"
+Its monitor, or the feed that carries it, is not reporting. The forecast can still run from nearby stations and the weather, with a wider range.
 
 ---
 
