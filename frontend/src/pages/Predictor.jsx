@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { submitPrediction } from "@/services/api";
-import { getAqiColor, getAqiLabel, getAqiSlug } from "@/constants/aqi";
+import { formatValue, getAqiColor, getAqiLabel, getAqiSlug } from "@/constants/aqi";
 import Navbar from "@/components/layout/Navbar";
 import Spinner from "@/components/ui/Spinner";
 import { useStations } from "@/hooks/useStations";
@@ -12,12 +12,12 @@ const HEALTH_TIPS = {
   moderate:     "Sensitive groups may experience health effects. Limit outdoor exertion.",
   poor:         "Health effects may be felt. Avoid prolonged outdoor exertion.",
   "very-poor":  "High risk of health effects. Stay indoors and keep windows closed.",
-  severe:       "Emergency conditions. Remain indoors, use air purifiers, wear N95 masks.",
+  severe:       "Stay indoors. Wear an N95 mask if you must go out.",
 };
 
 const POLLUTANT_LIMITS = {
   pm25: { safe: 60,   label: "PM2.5", unit: "µg/m³", who: 15 },
-  no2:  { safe: 80,   label: "NO₂",   unit: "µg/m³", who: 40 },
+  no2:  { safe: 80,   label: "NO₂",   unit: "µg/m³", who: 25 },
 };
 
 function GaugeRing({ aqi, size = 160 }) {
@@ -27,7 +27,6 @@ function GaugeRing({ aqi, size = 160 }) {
   const r        = (size / 2) - 14;
   const circ     = 2 * Math.PI * r;
   const stroke   = circ * pct * 0.75; // 270° arc
-  const gap      = circ - stroke;
   const offset   = circ * 0.125;      // start at 225°
 
   return (
@@ -64,7 +63,7 @@ function GaugeRing({ aqi, size = 160 }) {
   );
 }
 
-function PollutantBar({ value, meta, label }) {
+function PollutantBar({ value, meta }) {
   const pct  = Math.min((value / (meta.safe * 2)) * 100, 100);
   const safe = Math.min((meta.safe / (meta.safe * 2)) * 100, 100);
   const who  = Math.min((meta.who  / (meta.safe * 2)) * 100, 100);
@@ -101,7 +100,7 @@ function PollutantBar({ value, meta, label }) {
 }
 
 export default function Predictor({ stations: propStations }) {
-  const { stations: hookStations, loading: stLoading } = useStations();
+  const { stations: hookStations, loading: stLoading, monitoring } = useStations();
   const stations  = propStations || hookStations || [];
   const navigate  = useNavigate();
 
@@ -110,7 +109,6 @@ export default function Predictor({ stations: propStations }) {
   const [loading,   setLoading]   = useState(false);
   const [result,    setResult]    = useState(null);
   const [error,     setError]     = useState(null);
-  const [hovered,   setHovered]   = useState(null);
 
   const selectedId  = stationId || (stations[0]?.id ?? "");
   const selectedSt  = stations.find((s) => s.id === selectedId) || stations[0];
@@ -132,6 +130,7 @@ export default function Predictor({ stations: propStations }) {
 
   const slug    = result ? getAqiSlug(result.aqi) : null;
   const color   = result ? getAqiColor(result.aqi) : "var(--accent)";
+  const test    = monitoring?.test?.pm25_24h;
   const tip     = result ? HEALTH_TIPS[slug] : null;
 
   return (
@@ -143,11 +142,10 @@ export default function Predictor({ stations: propStations }) {
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div className="pred-header">
           <div>
-            <div className="pred-header-eyebrow">Spatiotemporal ML Engine</div>
-            <h1 className="pred-header-title">AI Pollution Predictor</h1>
+            <div className="pred-header-eyebrow">Station forecast</div>
+            <h1 className="pred-header-title">Forecast a station</h1>
             <p className="pred-header-sub">
-              Live inference using the deployed Ridge Regression model with 50-feature
-              spatiotemporal sequences, K-NN spatial context, and scaler-corrected targets.
+              Average PM2.5, NO₂ and AQI for one 24-hour window, from the same model as the dashboard.
             </p>
           </div>
           {/* Live station current reading pill */}
@@ -157,10 +155,10 @@ export default function Predictor({ stations: propStations }) {
               <div>
                 <div className="pred-live-station">{selectedSt.name?.split(",")[0]}</div>
                 <div className="pred-live-reading">
-                  Current AQI: <strong style={{ color: getAqiColor(selectedSt.aqi ?? 0) }}>
-                    {(selectedSt.aqi ?? 0).toFixed(0)}
+                  Current AQI: <strong style={{ color: getAqiColor(selectedSt.aqi) }}>
+                    {formatValue(selectedSt.aqi)}
                   </strong>
-                  {" · "}PM2.5: <strong>{(selectedSt.pm25 ?? 0).toFixed(0)} µg/m³</strong>
+                  {" · "}PM2.5: <strong>{formatValue(selectedSt.pm25)} µg/m³</strong>
                 </div>
               </div>
             </div>
@@ -177,8 +175,8 @@ export default function Predictor({ stations: propStations }) {
             <div className="pred-config-card">
               <div className="pred-config-header">
                 <div>
-                  <h3 className="pred-config-title">Configure Prediction</h3>
-                  <p className="pred-config-sub">Select a monitoring station and forecast window</p>
+                  <h3 className="pred-config-title">Choose a forecast</h3>
+                  <p className="pred-config-sub">Select a station and a time window</p>
                 </div>
               </div>
 
@@ -207,7 +205,7 @@ export default function Predictor({ stations: propStations }) {
                     <div className="pred-select-wrap">
                       <select
                         className="pred-select"
-                        value={stationId}
+                        value={selectedId}
                         onChange={(e) => { setStationId(e.target.value); setResult(null); }}
                       >
                         {stations.map((st) => (
@@ -232,7 +230,7 @@ export default function Predictor({ stations: propStations }) {
                         >
                           {h}h
                           <span className="pred-horizon-sub">
-                            {h === 24 ? "tomorrow" : h === 48 ? "day after" : "3 days"}
+                            {h === 24 ? "next 24 hours" : `hours ${h - 24}–${h}`}
                           </span>
                         </button>
                       ))}
@@ -247,11 +245,11 @@ export default function Predictor({ stations: propStations }) {
                     {loading ? (
                       <>
                         <Spinner size="sm" />
-                        <span>Running ML Inference…</span>
+                        <span>Forecasting…</span>
                       </>
                     ) : (
                       <>
-                        <span>Generate AI Prediction</span>
+                        <span>Show forecast</span>
                       </>
                     )}
                   </button>
@@ -264,11 +262,11 @@ export default function Predictor({ stations: propStations }) {
               <div className="pred-result-card" style={{ "--result-color": color }}>
                 <div className="pred-result-header">
                   <div>
-                    <div className="pred-result-eyebrow">INFERENCE COMPLETE · {horizon}h OUTLOOK</div>
+                    <div className="pred-result-eyebrow">FORECAST · HOURS {horizon - 24}–{horizon}</div>
                     <div className="pred-result-station">{selectedSt?.name}</div>
                   </div>
                   <div className="pred-category-badge" style={{ background: color + "22", color, border: `1px solid ${color}44` }}>
-                    {getAqiLabel(result.aqi)}
+                    {result.category}
                   </div>
                 </div>
 
@@ -276,7 +274,7 @@ export default function Predictor({ stations: propStations }) {
                 <div className="pred-result-body">
                   <div className="pred-gauge-col">
                     <GaugeRing aqi={result.aqi} size={160} />
-                    <div className="pred-gauge-label">Predicted AQI</div>
+                    <div className="pred-gauge-label">Likely {result.aqi_lower}–{result.aqi_upper}</div>
                   </div>
                   <div className="pred-pollutants-col">
                     <PollutantBar value={result.pm25_24h} meta={POLLUTANT_LIMITS.pm25} />
@@ -286,7 +284,7 @@ export default function Predictor({ stations: propStations }) {
 
                 {/* Health advisory */}
                 <div className="pred-advisory" style={{ borderColor: color + "44", background: color + "0d" }}>
-                  <p>{tip}</p>
+                  <p>{tip} There is a {Math.round(result.confidence * 100)}% chance that the air falls in this category.</p>
                 </div>
               </div>
             )}
@@ -297,14 +295,14 @@ export default function Predictor({ stations: propStations }) {
 
             {/* Model info */}
             <div className="pred-info-card">
-              <h4 className="pred-info-title">Model Architecture</h4>
+              <h4 className="pred-info-title">Model</h4>
               <div className="pred-info-rows">
                 {[
-                  { k: "Algorithm",      v: "Ridge Regression (50-feature spatial)" },
-                  { k: "Feature Set",    v: "48-step lags, rolling stats, K-NN neighbours" },
-                  { k: "Training Data",  v: "CPCB historical observations (SQLite)" },
-                  { k: "Scaling",        v: "Separate scalers for inputs and targets" },
-                  { k: "Forecast Type",  v: "PM2.5 / NO₂ → AQI (CPCB formula)" },
+                  { k: "Algorithm", v: monitoring?.model_type ?? "–" },
+                  { k: "Training examples", v: monitoring?.train_rows?.toLocaleString() ?? "–" },
+                  { k: "Tested error, PM2.5 24 h", v: test ? `${formatValue(test.mae, 1)} µg/m³` : "–" },
+                  { k: "Repeating the last day", v: test ? `${formatValue(test.persistence_mae, 1)} µg/m³` : "–" },
+                  { k: "Test period", v: monitoring?.test_period ?? "–" },
                 ].map(({ k, v }) => (
                   <div key={k} className="pred-info-row">
                     <span className="pred-info-key">{k}</span>
@@ -341,13 +339,13 @@ export default function Predictor({ stations: propStations }) {
 
             {/* Data source pills */}
             <div className="pred-info-card">
-              <h4 className="pred-info-title">Data Pipeline</h4>
+              <h4 className="pred-info-title">Data sources</h4>
               <div className="pred-pipeline">
                 {[
-                  { label: "CPCB data.gov.in API",   sub: "Live PM2.5 / NO₂" },
-                  { label: "Open-Meteo",              sub: "Weather features" },
-                  { label: "NASA FIRMS",              sub: "Fire hotspot data" },
-                  { label: "SQLite Store",            sub: "Hourly ingestion cache" },
+                  { label: "OpenAQ", sub: "Hourly PM2.5 and NO₂ from CPCB monitors" },
+                  { label: "CPCB bulletin (data.gov.in)", sub: "Used when hourly readings are missing" },
+                  { label: "Open-Meteo", sub: "Weather forecast" },
+                  { label: "NASA FIRMS", sub: "Active fires" },
                 ].map(({ label, sub }) => (
                   <div key={label} className="pred-pipeline-item">
                     <div>

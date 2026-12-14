@@ -1,44 +1,45 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Globe, Flame, PieChart, CheckCircle2 } from "lucide-react";
-import { getAqiColor, getAqiLabel } from "@/constants/aqi";
+import { formatValue, getAqiColor, getAqiLabel } from "@/constants/aqi";
 import { useStations } from "@/hooks/useStations";
 import Navbar from "@/components/layout/Navbar";
 
 const FEATURES = [
   {
     Icon: Globe,
-    title: "Spatiotemporal Inversion",
-    desc: "Embeds Latitude, Longitude, and Elevation to map transport vectors and pollution dispersion dynamically.",
+    title: "Station and neighbour history",
+    desc: "Each forecast uses the station's own hourly readings, its usual level for the month and nearby stations.",
   },
   {
     Icon: Flame,
-    title: "NASA FIRMS Fire Analytics",
-    desc: "Calculates agricultural upwind transport vectors using regional fire intensities and wind directions.",
+    title: "Weather forecast and fires",
+    desc: "Wind, rain, humidity and mixing height are forecast for the same hours. NASA FIRMS fires upwind are included.",
   },
   {
     Icon: PieChart,
-    title: "SHAP Explainability",
-    desc: "Provides clear force contributions showing weather, fire activity, and autoregressive drivers.",
+    title: "Explained forecasts",
+    desc: "SHAP values show what raised or lowered each station's forecast, next to its likely range.",
   },
 ];
 
 const CHECKLIST = [
-  "Temporal leakage constraints verified",
-  "50-feature spatiotemporal sequences (seq_len=48)",
-  "Separate scalers for inputs and targets (no leakage)",
-  "Spatial K-NN neighbour context features included",
+  "Tested on a period the model never saw in training",
+  "Compared with simply repeating the last 24 hours",
+  "Tested with the weather forecasts available at the time",
+  "Old and missing readings are labelled, never filled in",
 ];
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { stations } = useStations();
+  const { stations, monitoring } = useStations();
 
-  const { totalStations, avgAqi } = useMemo(() => {
-    const total = stations.length;
-    const avg = total ? stations.reduce((sum, st) => sum + st.aqi, 0) / total : 0;
-    return { totalStations: total, avgAqi: avg };
+  const { reporting, avgAqi } = useMemo(() => {
+    const known = stations.filter((st) => st.aqi != null);
+    const avg = known.length ? known.reduce((sum, st) => sum + st.aqi, 0) / known.length : null;
+    return { reporting: known.length, avgAqi: avg };
   }, [stations]);
+  const test = monitoring?.test?.pm25_24h;
 
   const avgColor = getAqiColor(avgAqi);
   const avgLabel = getAqiLabel(avgAqi);
@@ -50,21 +51,20 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="landing-hero">
           <div className="landing-hero-content">
-            <span className="landing-eyebrow">Enterprise Air Quality Analytics</span>
+            <span className="landing-eyebrow">Air quality forecasts for India</span>
             <h1 className="landing-headline">
-              Spatiotemporal Environmental Intelligence at National Scale
+              Know the air 72 hours ahead
             </h1>
             <p className="landing-subtext">
-              AtmosEdgeAI replaces disjoint single-station models with a unified multi-horizon deep
-              learning engine. Predict PM2.5, NO₂ and Indian CPCB AQI up to 72 hours ahead across
-              36 active metropolitan stations in India.
+              AtmosEdgeAI forecasts PM2.5, NO₂ and the resulting Indian CPCB AQI for the next three days
+              at {stations.length || "selected"} monitoring stations, each with its likely range.
             </p>
             <div className="landing-cta-row">
               <button className="btn btn-primary landing-cta-btn" onClick={() => navigate("/dashboard")}>
-                Explore Live Dashboard
+                Open the dashboard
               </button>
               <button className="btn btn-secondary landing-cta-btn" onClick={() => navigate("/predictor")}>
-                Interactive Predictor API
+                Forecast a station
               </button>
             </div>
           </div>
@@ -72,17 +72,17 @@ export default function LandingPage() {
           <div className="landing-hero-card">
             <div className="aqi-hero-card">
               <div className="aqi-hero-card-header">
-                <span className="aqi-hero-card-label">National AQI Average</span>
-                <span className="aqi-live-badge">● Live Update</span>
+                <span className="aqi-hero-card-label">Average AQI, all stations</span>
+                <span className="aqi-live-badge">Last 24 hours</span>
               </div>
               <div className="aqi-big-value">
-                <span className="aqi-big-number" style={{ color: avgColor }}>{avgAqi.toFixed(0)}</span>
+                <span className="aqi-big-number" style={{ color: avgColor }}>{formatValue(avgAqi)}</span>
                 <span className="aqi-big-unit">AQI</span>
                 <span className="aqi-big-category" style={{ color: avgColor }}>{avgLabel}</span>
               </div>
               <div className="aqi-hero-card-stats">
-                <div>Active Stations: <strong style={{ color: "var(--text-1)" }}>{totalStations || "—"}</strong></div>
-                <div>Ingestion Size: <strong style={{ color: "var(--text-1)" }}>2,068k rows</strong></div>
+                <div>Stations reporting: <strong style={{ color: "var(--text-1)" }}>{stations.length ? `${reporting} of ${stations.length}` : "–"}</strong></div>
+                <div>With a forecast: <strong style={{ color: "var(--text-1)" }}>{monitoring?.stations_with_forecast ?? "–"}</strong></div>
               </div>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default function LandingPage() {
 
         {/* Feature cards */}
         <section className="landing-features-section">
-          <h3 className="landing-features-title">Advanced Architectural Capabilities</h3>
+          <h3 className="landing-features-title">What each forecast uses</h3>
           <div className="landing-feature-grid">
             {FEATURES.map(({ Icon, title, desc }) => (
               <div key={title} className="feature-card">
@@ -107,19 +107,20 @@ export default function LandingPage() {
         {/* Benchmarks */}
         <section className="landing-benchmarks">
           <div className="landing-benchmarks-left">
-            <h3 className="landing-benchmarks-title">Production ML Engine Performance</h3>
+            <h3 className="landing-benchmarks-title">How accurate it is</h3>
             <p className="landing-benchmarks-desc">
-              The global predictor evaluates on an untouched test set of 13,572 observations.
-              Ridge Regression leads the leaderboard with the best generalization on new temporal data.
+              {test
+                ? `Mean error of the next-24-hour PM2.5 forecast on unseen data (${monitoring.test_period}), against repeating the last 24-hour mean. The AQI category was right ${Math.round(test.category_accuracy * 100)}% of the time.`
+                : "Accuracy figures are unavailable right now."}
             </p>
             <div className="landing-metric-grid">
               <div>
-                <span className="landing-metric-label">RIDGE FORECAST MAE</span>
-                <strong className="landing-metric-val-green">0.4832</strong>
+                <span className="landing-metric-label">OUR ERROR (µg/m³)</span>
+                <strong className="landing-metric-val-green">{formatValue(test?.mae, 1)}</strong>
               </div>
               <div>
-                <span className="landing-metric-label">XGBOOST FORECAST MAE</span>
-                <strong className="landing-metric-val-blue">0.4963</strong>
+                <span className="landing-metric-label">REPEATING YESTERDAY</span>
+                <strong className="landing-metric-val-blue">{formatValue(test?.persistence_mae, 1)}</strong>
               </div>
             </div>
           </div>
@@ -135,12 +136,7 @@ export default function LandingPage() {
 
         {/* Footer */}
         <footer className="landing-footer">
-          <span>&copy; {new Date().getFullYear()} AtmosEdgeAI Inc. All rights reserved.</span>
-          <div className="landing-footer-links">
-            <a href="#github" className="landing-footer-link" onClick={(e) => e.preventDefault()}>GitHub</a>
-            <a href="#docs"   className="landing-footer-link" onClick={(e) => e.preventDefault()}>Documentation</a>
-            <a href="#bench"  className="landing-footer-link" onClick={(e) => e.preventDefault()}>Benchmarks</a>
-          </div>
+          <span>&copy; {new Date().getFullYear()} AtmosEdgeAI. Data: CPCB via OpenAQ and data.gov.in, Open-Meteo, NASA FIRMS.</span>
         </footer>
       </div>
     </div>

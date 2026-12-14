@@ -2,13 +2,11 @@ import { useState, useEffect } from "react";
 import {
   getStationHistory,
   getStationForecast,
-  getStationIntelligence,
 } from "@/services/api";
 
 export function useStationDetail(stationId) {
   const [history,      setHistory]      = useState([]);
   const [forecasts,    setForecasts]    = useState([]);
-  const [intelligence, setIntelligence] = useState(null);
   const [alerts,       setAlerts]       = useState([]);
   const [loading,      setLoading]      = useState(false);
   const [error,        setError]        = useState(null);
@@ -23,35 +21,42 @@ export function useStationDetail(stationId) {
     Promise.all([
       getStationHistory(stationId, 3),
       getStationForecast(stationId),
-      getStationIntelligence(stationId).catch(() => null),
     ])
-      .then(([hist, fc, intel]) => {
+      .then(([hist, fc]) => {
         if (cancelled) return;
         setHistory(hist);
         setForecasts(fc);
-        setIntelligence(intel);
 
         // Derive alerts from forecast
-        const maxFc = fc.length > 0 ? Math.max(...fc.map((x) => x.predicted_aqi)) : 0;
         const newAlerts = [];
-        if (maxFc > 200) {
+        if (fc.length === 0) {
           newAlerts.push({
-            title: "High Pollution Alert",
-            desc: `Forecast peaks at ${maxFc.toFixed(0)} AQI. Stay indoors and use air filters.`,
-            type: "danger",
-          });
-        } else if (maxFc > 100) {
-          newAlerts.push({
-            title: "Moderate Exposure Advisory",
-            desc: `AQI forecast reaches ${maxFc.toFixed(0)}. Close windows if sensitive.`,
+            title: "No forecast",
+            desc: "A forecast cannot be made for this station right now.",
             type: "warning",
           });
         } else {
-          newAlerts.push({
-            title: "Clean Air Forecasted",
-            desc: "Low pollution levels predicted for the next 72 hours.",
-            type: "success",
-          });
+          const peak = fc.reduce((m, x) => (x.predicted_aqi > m.predicted_aqi ? x : m));
+          const day = `${peak.horizon - 24}–${peak.horizon} h from now`;
+          if (peak.predicted_aqi > 200) {
+            newAlerts.push({
+              title: `${peak.category} air expected`,
+              desc: `AQI may reach ${peak.predicted_aqi} (${day}). Limit time outdoors.`,
+              type: "danger",
+            });
+          } else if (peak.predicted_aqi > 100) {
+            newAlerts.push({
+              title: "Moderate air expected",
+              desc: `AQI may reach ${peak.predicted_aqi} (${day}). Sensitive people should take care.`,
+              type: "warning",
+            });
+          } else {
+            newAlerts.push({
+              title: "Clean air expected",
+              desc: `AQI stays at or below ${peak.predicted_aqi} for the next 72 hours.`,
+              type: "success",
+            });
+          }
         }
         setAlerts(newAlerts);
       })
@@ -67,5 +72,5 @@ export function useStationDetail(stationId) {
     return () => { cancelled = true; };
   }, [stationId]);
 
-  return { history, forecasts, intelligence, alerts, loading, error };
+  return { history, forecasts, alerts, loading, error };
 }

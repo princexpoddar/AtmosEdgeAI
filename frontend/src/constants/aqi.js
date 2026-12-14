@@ -12,58 +12,36 @@ export const AQI_THRESHOLDS = [
   { max: Infinity, slug: "severe",       label: "Severe",       color: "#7c2d12" },
 ];
 
-/**
- * Returns the CPCB category slug for a given AQI value.
- * @param {number} aqi
- * @returns {string} One of: "good" | "satisfactory" | "moderate" | "poor" | "very-poor" | "severe"
- */
-export function getAqiSlug(aqi) {
-  const threshold = AQI_THRESHOLDS.find((t) => aqi <= t.max);
-  return threshold ? threshold.slug : "severe";
+const NO_DATA = { slug: "unavailable", label: "No data", color: "#64748b" };
+
+function band(aqi) {
+  if (typeof aqi !== "number" || !Number.isFinite(aqi)) return NO_DATA;
+  return AQI_THRESHOLDS.find((t) => Math.round(aqi) <= t.max);
 }
 
-/**
- * Returns the hex color string for a given AQI value.
- * @param {number} aqi
- * @returns {string} A hex color string, e.g. "#10b981"
- */
-export function getAqiColor(aqi) {
-  const threshold = AQI_THRESHOLDS.find((t) => aqi <= t.max);
-  return threshold ? threshold.color : AQI_THRESHOLDS[AQI_THRESHOLDS.length - 1].color;
+/** CPCB category slug, or "unavailable" when the value is missing. */
+export const getAqiSlug = (aqi) => band(aqi).slug;
+
+/** Hex colour of the category. */
+export const getAqiColor = (aqi) => band(aqi).color;
+
+/** Human-readable category. */
+export const getAqiLabel = (aqi) => band(aqi).label;
+
+/** Number with fixed decimals, or a dash when the value is missing. Never shows a missing value as 0. */
+export function formatValue(value, decimals = 0) {
+  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(decimals) : "–";
 }
 
-/**
- * Returns the human-readable label for a given AQI value.
- * @param {number} aqi
- * @returns {string} e.g. "Good", "Satisfactory", "Moderate", etc.
- */
-export function getAqiLabel(aqi) {
-  const threshold = AQI_THRESHOLDS.find((t) => aqi <= t.max);
-  return threshold ? threshold.label : AQI_THRESHOLDS[AQI_THRESHOLDS.length - 1].label;
-}
-
-/**
- * Maps AQI category slugs to CSS heatmap class names.
- */
-export const AQI_HEAT_MAP = {
-  good:         "heat-good",
-  satisfactory: "heat-satisfactory",
-  moderate:     "heat-moderate",
-  poor:         "heat-poor",
-  "very-poor":  "heat-very-poor",
-  severe:       "heat-severe",
+// CPCB concentration limits (µg/m³) of the same six categories, per pollutant.
+const CONCENTRATION_LIMITS = {
+  pm25: [30, 60, 90, 120, 250],
+  no2: [40, 80, 180, 280, 400],
 };
 
-/**
- * Returns the CSS heat class for a numeric value.
- * Returns "heat-empty" if val is null, undefined, or 0.
- * @param {number|null|undefined} val
- * @returns {string} A CSS class name
- */
-export function getHeatClass(val) {
-  if (val === null || val === undefined || val === 0) {
-    return "heat-empty";
-  }
-  const slug = getAqiSlug(val);
-  return AQI_HEAT_MAP[slug] ?? "heat-empty";
+/** Heat-map class for a concentration of "pm25" or "no2". */
+export function getHeatClass(value, pollutant) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "heat-empty";
+  const i = CONCENTRATION_LIMITS[pollutant].findIndex((limit) => value <= limit);
+  return `heat-${AQI_THRESHOLDS[i === -1 ? 5 : i].slug}`;
 }

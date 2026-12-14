@@ -19,7 +19,7 @@ export function useSync(onComplete) {
       await syncCPCB();
 
       let attempts   = 0;
-      const maxAttempts = 24; // 24 × 5s = 2 minutes max
+      const maxAttempts = 72; // 72 × 5s = 6 minutes: the first sync also backfills history
 
       pollRef.current = setInterval(async () => {
         try {
@@ -27,7 +27,6 @@ export function useSync(onComplete) {
           attempts++;
 
           const done =
-            status.status === "success"   ||
             status.status === "completed" ||
             status.status === "failed"    ||
             attempts >= maxAttempts;
@@ -36,7 +35,9 @@ export function useSync(onComplete) {
             clearInterval(pollRef.current);
             setSyncing(false);
             if (status.status === "failed") {
-              setSyncError("Sync failed: " + JSON.stringify(status.last_result));
+              setSyncError("The live update failed. Readings shown are the last ones received.");
+            } else if (status.status !== "completed") {
+              setSyncError("The live update is taking longer than usual. It continues in the background.");
             } else {
               setSyncOk(true);
               setTimeout(() => {

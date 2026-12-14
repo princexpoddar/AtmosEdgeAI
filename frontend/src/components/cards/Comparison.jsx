@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getAqiSlug } from "@/constants/aqi";
+import { formatValue, getAqiSlug } from "@/constants/aqi";
 
 export default function Comparison({ stations }) {
   const [stationIdA, setStationIdA] = useState("");
@@ -13,11 +13,11 @@ export default function Comparison({ stations }) {
   const stationB = stations.find((s) => s.id === stationIdB) || stations[1];
 
   const rows = [
-    { label: "State Location",           valA: stationA.state,       valB: stationB.state,       type: "text" },
-    { label: "City Metropolitan",         valA: stationA.city,        valB: stationB.city,        type: "text" },
-    { label: "Spatiotemporal AQI",        valA: stationA.aqi,         valB: stationB.aqi,         type: "aqi"  },
-    { label: "PM2.5 Concentration (µg/m³)", valA: stationA.pm25,     valB: stationB.pm25,        type: "num"  },
-    { label: "NO₂ Concentration (µg/m³)", valA: stationA.no2,        valB: stationB.no2,         type: "num"  },
+    { label: "State",           valA: stationA.state,       valB: stationB.state,       type: "text" },
+    { label: "City",         valA: stationA.city,        valB: stationB.city,        type: "text" },
+    { label: "AQI (24-hour)",        valA: stationA.aqi,         valB: stationB.aqi,         type: "aqi"  },
+    { label: "PM2.5, 24-hour mean (µg/m³)", valA: stationA.pm25_24h, valB: stationB.pm25_24h,        type: "num"  },
+    { label: "NO₂, 24-hour mean (µg/m³)", valA: stationA.no2_24h,    valB: stationB.no2_24h,         type: "num"  },
     { label: "Station Temperature (°C)", valA: stationA.temp,        valB: stationB.temp,        type: "num"  },
     { label: "Relative Humidity (%)",     valA: stationA.humidity,    valB: stationB.humidity,    type: "num"  },
     { label: "Wind Velocity (km/h)",      valA: stationA.wind_speed,  valB: stationB.wind_speed,  type: "num"  },
@@ -48,16 +48,16 @@ export default function Comparison({ stations }) {
           <div key={idx} className="comparison-table-row">
             <span className="comparison-row-label">{row.label}</span>
             {row.type === "aqi" ? (
-              <span className={`aqi-indicator-pill ${getAqiSlug(row.valA)}`}>{row.valA?.toFixed(0)} ({stationA.category})</span>
+              <span className={`aqi-indicator-pill ${getAqiSlug(row.valA)}`}>{formatValue(row.valA)} ({stationA.category})</span>
             ) : row.type === "num" ? (
-              <span className="comparison-row-val">{row.valA?.toFixed(1)}</span>
+              <span className="comparison-row-val">{formatValue(row.valA, 1)}</span>
             ) : (
               <span>{row.valA}</span>
             )}
             {row.type === "aqi" ? (
-              <span className={`aqi-indicator-pill ${getAqiSlug(row.valB)}`}>{row.valB?.toFixed(0)} ({stationB.category})</span>
+              <span className={`aqi-indicator-pill ${getAqiSlug(row.valB)}`}>{formatValue(row.valB)} ({stationB.category})</span>
             ) : row.type === "num" ? (
-              <span className="comparison-row-val">{row.valB?.toFixed(1)}</span>
+              <span className="comparison-row-val">{formatValue(row.valB, 1)}</span>
             ) : (
               <span>{row.valB}</span>
             )}
