@@ -1,16 +1,15 @@
-fastapi
-uvicorn
-sqlalchemy
-pydantic
-pandas
-scikit-learn
-numpy
-shapely
-requests
-torch
-matplotlib
-pyarrow
-xgboost
-python-dotenv
-shap
+# Runtime
+fastapi>=0.115
+uvicorn>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+pandas>=2.2
+numpy>=2.0
+pyarrow>=17
+xgboost>=3.1        # multi-quantile SHAP values
+requests>=2.32
+python-dotenv>=1.0
 
+# Tests
+pytest>=8.0
+httpx>=0.27
