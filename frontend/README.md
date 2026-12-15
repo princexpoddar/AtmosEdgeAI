@@ -1,16 +1,19 @@
-# React + Vite
+# AtmosEdgeAI frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 and Vite app for the dashboard, forecast page, municipal command center and citizen advisory.
 
-Currently, two official plugins are available:
+```powershell
+npm install
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The app opens at http://localhost:5173 and expects the backend at http://127.0.0.1:8001. To use another address, set `VITE_API_URL` in `frontend/.env`; see `.env.example`.
 
-## React Compiler
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build into `dist/` |
+| `npm test` | Run the vitest tests |
+| `npm run lint` | Run oxlint |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Setup of the whole project is in [docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md).
