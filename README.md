@@ -2,7 +2,7 @@
 
 Air quality readings, 72-hour forecasts and plain-language guidance for 40 CPCB monitoring stations in India.
 
-Team Coke, Smart Cities Problem Statement 5. [Setup guide](docs/GETTING_STARTED.md) · [Submission document](PROJECT_SUBMISSION_DOCUMENT.pdf)
+Team Coke, Smart Cities Problem Statement 5. [Setup guide](docs/GETTING_STARTED.md) · [Submission document](docs/submission/PROJECT_SUBMISSION_DOCUMENT.pdf)
 
 ## What it does
 
