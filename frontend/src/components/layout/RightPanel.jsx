@@ -1,17 +1,27 @@
 import { useState, useEffect } from "react";
-import { getAqiSlug, getAqiLabel } from "@/constants/aqi";
+import { formatValue, getAqiSlug } from "@/constants/aqi";
 import Analytics from "@/components/charts/Analytics";
 import Explainability from "@/components/charts/Explainability";
 import Comparison from "@/components/cards/Comparison";
 import Skeleton from "@/components/ui/Skeleton";
 
-function fmt(val, decimals = 1) {
-  if (val === null || val === undefined) return "N/A";
-  return typeof val === "number" ? val.toFixed(decimals) : val;
+const fmt = (val, decimals = 1) => formatValue(val, decimals);
+
+const SOURCES = { OPENAQ_HOURLY: "CPCB monitor, hourly (via OpenAQ)", CPCB_BULLETIN: "CPCB national bulletin for the 24 h mean (data.gov.in)" };
+const WINDOW_LABELS = { 24: "Next 24 hours", 48: "24–48 hours", 72: "48–72 hours" };
+
+function formatAge(minutes) {
+  if (minutes == null) return "age unknown";
+  if (minutes < 90) return `${minutes} min ago`;
+  if (minutes < 2880) return `${Math.round(minutes / 60)} h ago`;
+  return `${Math.round(minutes / 1440)} days ago`;
 }
 
-function ForecastCards({ forecasts }) {
-  if (!forecasts || forecasts.length === 0) {
+function ForecastCards({ forecasts, loading }) {
+  if (!loading && (!forecasts || forecasts.length === 0)) {
+    return <p className="empty-state">A forecast cannot be made for this station right now.</p>;
+  }
+  if (loading) {
     return (
       <div className="forecast-row">
         {[0, 1, 2].map((i) => <Skeleton key={i} height="160px" />)}
@@ -22,19 +32,17 @@ function ForecastCards({ forecasts }) {
     <div className="forecast-row">
       {forecasts.slice(0, 3).map((fc, idx) => {
         const slug = getAqiSlug(fc.predicted_aqi);
-        const label = getAqiLabel(fc.predicted_aqi);
-        const horizonLabel = idx === 0 ? "24h Forecast" : idx === 1 ? "48h Forecast" : "72h Forecast";
         return (
           <div key={idx} className="forecast-card">
             <div className={`forecast-strip strip-${slug}`} />
             <div className="forecast-aqi-block">
-              <span className={`forecast-aqi-num aqitxt-${slug}`}>{fc.predicted_aqi.toFixed(0)}</span>
+              <span className={`forecast-aqi-num aqitxt-${slug}`}>{formatValue(fc.predicted_aqi)}</span>
               <span className="forecast-aqi-unit">AQI</span>
-              <span className={`forecast-aqi-cat aqitxt-${slug}`}>{label}</span>
+              <span className={`forecast-aqi-cat aqitxt-${slug}`}>{fc.category}</span>
             </div>
             <div className="forecast-body">
               <div className="forecast-header">
-                <span className="forecast-horizon-pill">{horizonLabel}</span>
+                <span className="forecast-horizon-pill">{WINDOW_LABELS[fc.horizon]}</span>
               </div>
               <div className="forecast-chips">
                 <div className="forecast-chip">
@@ -48,6 +56,9 @@ function ForecastCards({ forecasts }) {
                   <span className="forecast-chip-unit">µg/m³</span>
                 </div>
               </div>
+              <p style={{ fontSize: 11, color: "var(--text-2)", margin: "6px 0" }}>
+                Likely AQI {fc.aqi_lower}–{fc.aqi_upper} · {Math.round(fc.confidence * 100)}% chance of this category
+              </p>
               <div className="forecast-catbar-track">
                 <div
                   className={`forecast-catbar-fill catbar-${slug}`}
@@ -80,17 +91,15 @@ function StationDetailHeader({ station, loading }) {
   }
 
   // Map backend status strings to clean, user-friendly labels
-  let statusLabel = "Live Observation";
-  let statusKey = station.quality_status || "LIVE";
+  let statusLabel = "Live reading";
+  const statusKey = station.quality_status || "UNAVAILABLE";
 
-  if (statusKey === "CACHED") {
-    statusLabel = "Cached Observation";
-  } else if (statusKey === "MODEL_ESTIMATE") {
-    statusLabel = "Model Estimate";
+  if (statusKey === "DELAYED") {
+    statusLabel = "Delayed reading";
   } else if (statusKey === "STALE") {
-    statusLabel = "Stale Data";
+    statusLabel = "Old reading";
   } else if (statusKey === "UNAVAILABLE") {
-    statusLabel = "Data Unavailable";
+    statusLabel = "No recent data";
   }
 
   // Get color configurations
@@ -98,9 +107,7 @@ function StationDetailHeader({ station, loading }) {
     switch (status) {
       case "LIVE":
         return { bg: "rgba(34, 197, 94, 0.12)", fg: "#4ade80", dot: "#22c55e" };
-      case "CACHED":
-        return { bg: "rgba(59, 130, 246, 0.12)", fg: "#60a5fa", dot: "#3b82f6" };
-      case "MODEL_ESTIMATE":
+      case "DELAYED":
         return { bg: "rgba(234, 179, 8, 0.12)", fg: "#facc15", dot: "#eab308" };
       case "STALE":
         return { bg: "rgba(249, 115, 22, 0.12)", fg: "#fb923c", dot: "#f97316" };
@@ -152,7 +159,7 @@ function StationDetailHeader({ station, loading }) {
               {station.category}
             </span>
             <span className="station-detail-value" style={{ fontSize: "24px", fontWeight: "800", lineHeight: "1" }}>
-              {station.aqi.toFixed(0)} <span className="station-detail-unit" style={{ fontSize: "12px" }}>AQI</span>
+              {formatValue(station.aqi)} <span className="station-detail-unit" style={{ fontSize: "12px" }}>AQI</span>
             </span>
           </div>
         </div>
@@ -160,11 +167,11 @@ function StationDetailHeader({ station, loading }) {
 
       <div className="station-detail-metrics-grid">
         <div className="station-detail-metric-item">
-          <span className="station-detail-label">PM2.5</span>
+          <span className="station-detail-label">PM2.5 now (24 h mean {fmt(station.pm25_24h, 0)})</span>
           <strong className="station-detail-value">{fmt(station.pm25)} <span className="station-detail-unit">µg/m³</span></strong>
         </div>
         <div className="station-detail-metric-item">
-          <span className="station-detail-label">NO₂</span>
+          <span className="station-detail-label">NO₂ now (24 h mean {fmt(station.no2_24h, 0)})</span>
           <strong className="station-detail-value">{fmt(station.no2)} <span className="station-detail-unit">µg/m³</span></strong>
         </div>
         <div className="station-detail-metric-item">
@@ -183,13 +190,11 @@ function StationDetailHeader({ station, loading }) {
 
       <div className="station-detail-footer">
         <div>
-          <span>Source: <strong style={{ color: "var(--text-2)" }}>{station.source || "Unknown"}</strong></span>
-          <span style={{ margin: "0 8px" }}>&bull;</span>
-          <span>Provider: <strong style={{ color: "var(--text-2)" }}>{station.provider || "Unknown"}</strong></span>
+          <span>Source: <strong style={{ color: "var(--text-2)" }}>{SOURCES[station.source] ?? "None"}</strong></span>
         </div>
         {station.last_updated && (
           <div>
-            <span>Updated: <strong style={{ color: "var(--text-2)" }}>{station.last_updated}</strong> ({station.data_age_minutes || 0}m ago)</span>
+            <span>Measured: <strong style={{ color: "var(--text-2)" }}>{new Date(station.last_updated).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</strong> ({formatAge(station.data_age_minutes)})</span>
           </div>
         )}
       </div>
@@ -275,7 +280,7 @@ function RegionalAdvisoryCard({ stationId }) {
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: "var(--text-2)", flexWrap: "wrap", gap: 8 }}>
-            <span>Catchment Alert: <strong style={{ color: "var(--text-1)" }}>{advisory.sensitive_receptors_summary?.split("located")[0]?.trim()}</strong></span>
+            <span>Next 24 hours: <strong style={{ color: "var(--text-1)" }}>{advisory.forecast_category_24h ?? "no forecast"}</strong></span>
             <span className="badge badge-outline" style={{ borderColor: "var(--purple)", color: "var(--purple)", fontSize: 10 }}>
               {advisory.spcb_authority}
             </span>
@@ -306,9 +311,9 @@ export default function RightPanel({ forecasts, history, stationId, stations, lo
 
       <div className="panel-section">
         <div className="section-header">
-          <span className="section-title">72h Forecast Outlook</span>
+          <span className="section-title">72-hour forecast (24-hour averages)</span>
         </div>
-        <ForecastCards forecasts={forecasts} />
+        <ForecastCards forecasts={forecasts} loading={loading} />
       </div>
 
       <div className="card">
@@ -327,7 +332,7 @@ export default function RightPanel({ forecasts, history, stationId, stations, lo
           {tab === "analytics" && (
             loading
               ? <Skeleton height="200px" />
-              : <Analytics history={history} forecasts={forecasts} />
+              : <Analytics history={history} />
           )}
           {tab === "explainability" && (
             <Explainability stationId={stationId} />

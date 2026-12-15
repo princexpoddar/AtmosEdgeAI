@@ -1,4 +1,4 @@
-import { getAqiSlug } from "@/constants/aqi";
+import { formatValue, getAqiSlug } from "@/constants/aqi";
 import Badge from "@/components/ui/Badge";
 import Skeleton from "@/components/ui/Skeleton";
 
@@ -27,7 +27,7 @@ export default function Sidebar({ stations, selectedStationId, onSelectStation, 
                     <span className={`station-row-name${isSelected ? " selected" : ""}`}>{st.name}</span>
                     <span className="station-row-sub">{st.city}, {st.state}</span>
                   </div>
-                  <Badge variant={slug}>{st.aqi.toFixed(0)}</Badge>
+                  <Badge variant={slug}>{formatValue(st.aqi)}</Badge>
                 </div>
               );
             })}

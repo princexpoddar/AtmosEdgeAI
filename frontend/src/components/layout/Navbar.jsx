@@ -21,13 +21,16 @@ export default function Navbar({
     <header className="topbar">
       <div className="topbar-brand" onClick={() => navigate("/")} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && navigate("/")}>
         <span className="brand-name">AtmosEdgeAI</span>
-        <span className="brand-version">v2.1</span>
+        <span className="brand-version">v3.0</span>
       </div>
 
       {location.pathname !== "/" && (
         <nav className="nav-links" aria-label="Main navigation">
           <button className={`nav-link${isActive("/dashboard") ? " active" : ""}`} onClick={() => navigate("/dashboard")}>
             Dashboard
+          </button>
+          <button className={`nav-link${isActive("/predictor") ? " active" : ""}`} onClick={() => navigate("/predictor")}>
+            Forecast
           </button>
           <button className={`nav-link${isActive("/enforcement") ? " active" : ""}`} onClick={() => navigate("/enforcement")}>
             Municipal Command Center
@@ -42,7 +45,7 @@ export default function Navbar({
         {onSync && (
           <button className="btn btn-secondary btn-sm" onClick={onSync} disabled={syncing}>
             <RefreshCw size={12} className={syncing ? "spin-icon" : ""} />
-            <span>{syncing ? "Syncing…" : "Sync APIs"}</span>
+            <span>{syncing ? "Updating…" : "Update now"}</span>
           </button>
         )}
 

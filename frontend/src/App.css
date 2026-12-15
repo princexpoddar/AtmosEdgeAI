@@ -1389,8 +1389,8 @@
 
 .map-layer-controls {
   position: absolute;
-  top: 15px;
-  right: 15px;
+  top: 60px;
+  left: 15px;
   z-index: 1000;
   display: flex;
   gap: 6px;
@@ -1433,7 +1433,7 @@
   gap: 6px;
 }
 
-.station-row-name  { font-size: 12.5px; font-weight: 500; color: var(--text-1); }
+.station-row-name  { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-1); }
 .station-row-name.selected { font-weight: bold; color: #3b82f6; }
 .station-row-sub   { font-size: 10px; color: var(--text-3); }
 

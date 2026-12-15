@@ -3,7 +3,7 @@ import { MapContainer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Search } from "lucide-react";
-import { getAqiColor } from "@/constants/aqi";
+import { formatValue, getAqiColor } from "@/constants/aqi";
 import Skeleton from "@/components/ui/Skeleton";
 
 // Fix default leaflet icon paths broken by bundlers
@@ -14,14 +14,29 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-function buildIcon(station, isSelected) {
-  const color = getAqiColor(station.aqi);
+// Each layer: the number on the pill and its colour.
+const LAYERS = {
+  aqi: { text: (s) => formatValue(s.aqi), color: (s) => getAqiColor(s.aqi) },
+  weather: {
+    text: (s) => (s.temp == null ? "–" : `${Math.round(s.temp)}°`),
+    color: ({ temp: t }) => (t == null ? "#64748b" : t < 10 ? "#3b82f6" : t < 20 ? "#06b6d4" : t < 30 ? "#10b981" : t < 38 ? "#f59e0b" : "#ef4444"),
+  },
+  wind: {
+    text: (s) => formatValue(s.wind_speed),
+    // Light wind is the unhealthy case: it lets pollution build up.
+    color: ({ wind_speed: w }) => (w == null ? "#64748b" : w < 8 ? "#ef4444" : w < 15 ? "#f59e0b" : "#10b981"),
+  },
+};
+
+function buildIcon(station, isSelected, layer) {
+  const { text, color } = LAYERS[layer] ?? LAYERS.aqi;
+  const c = color(station);
   return L.divIcon({
     className: "custom-map-marker-container",
     html: `
-      <div class="custom-marker-pulsing${isSelected ? " active" : ""}" style="background-color:${color}"></div>
-      <div class="custom-marker-pill${isSelected ? " selected" : ""}" style="background-color:${color};border-color:${color}">
-        <span>${Math.round(station.aqi)}</span>
+      <div class="custom-marker-pulsing${isSelected ? " active" : ""}" style="background-color:${c}"></div>
+      <div class="custom-marker-pill${isSelected ? " selected" : ""}" style="background-color:${c};border-color:${c}">
+        <span>${text(station)}</span>
       </div>
     `,
     iconSize: [34, 34],
@@ -29,10 +44,24 @@ function buildIcon(station, isSelected) {
   });
 }
 
+function buildTooltip(st) {
+  const el = document.createElement("div");
+  el.className = "leaflet-tooltip-card";
+  const name = document.createElement("strong");
+  name.textContent = st.name;
+  const lines = [
+    `AQI: ${formatValue(st.aqi)} (${st.category})`,
+    `Temp: ${formatValue(st.temp, 1)}°C | Humidity: ${formatValue(st.humidity)}% | Wind: ${formatValue(st.wind_speed)} km/h`,
+  ];
+  el.append(name, ...lines.flatMap((t) => [document.createElement("br"), t]));
+  return el;
+}
+
 // Inner component that has access to the map instance
 function MarkerLayer({ stations, selectedStationId, onSelectStation, activeLayer }) {
   const map = useMap();
   const markersRef = useRef({});
+  const hasPannedRef = useRef(false);
   const prevStationIdsRef = useRef(new Set());
 
   useEffect(() => {
@@ -49,36 +78,35 @@ function MarkerLayer({ stations, selectedStationId, onSelectStation, activeLayer
 
     stations.forEach((st) => {
       const isSelected = st.id === selectedStationId;
-      const icon = buildIcon(st, isSelected);
+      const icon = buildIcon(st, isSelected, activeLayer);
 
       if (markersRef.current[st.id]) {
-        // Update icon in-place — no destroy/re-create
         markersRef.current[st.id].setIcon(icon);
+        markersRef.current[st.id].setTooltipContent(buildTooltip(st));
       } else {
-        // Create marker for new station
         const marker = L.marker([st.latitude, st.longitude], { icon })
           .addTo(map)
           .on("click", () => onSelectStation(st.id));
-
-        marker.bindTooltip(
-          `<div class="leaflet-tooltip-card">
-            <strong>${st.name}</strong><br/>
-            AQI: ${Math.round(st.aqi)} (${st.category})<br/>
-            Temp: ${st.temp?.toFixed(1)}°C | Humidity: ${st.humidity?.toFixed(0)}%
-          </div>`,
-          { direction: "top", offset: [0, -10] }
-        );
-
+        marker.bindTooltip(buildTooltip(st), { direction: "top", offset: [0, -10] });
         markersRef.current[st.id] = marker;
       }
     });
   }, [stations, selectedStationId, activeLayer, map, onSelectStation]);
 
+  // Leaflet measures its box once; tell it when the layout changes.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
   // Pan to selected station
   useEffect(() => {
     if (selectedStationId && markersRef.current[selectedStationId]) {
       const latlng = markersRef.current[selectedStationId].getLatLng();
-      map.setView(latlng, Math.max(map.getZoom(), 8), { animate: true, duration: 1.2 });
+      map.setView(latlng, Math.max(map.getZoom(), 8), { animate: hasPannedRef.current, duration: 1.2 });
+      hasPannedRef.current = true;
     }
   }, [selectedStationId, map]);
 
@@ -180,7 +208,7 @@ export default function Map({ stations, selectedStationId, onSelectStation, them
         zoom={5}
         zoomControl={false}
         className="map-container"
-        style={{ width: "100%", height: "100%" }}
+        style={{ width: "100%", height: "100%", background: "var(--bg-3)" }}
       >
         <TileTheme theme={theme} />
         <MarkerLayer

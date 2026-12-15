@@ -1,39 +1,37 @@
 import { useState, useMemo } from "react";
-import { getHeatClass } from "@/constants/aqi";
+import { formatValue, getHeatClass } from "@/constants/aqi";
 import Skeleton from "@/components/ui/Skeleton";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const LABELS = { pm25: "PM2.5", no2: "NO₂" };
+const W = 500, H = 150, P = 10;
 
-function formatTime(isoString) {
-  return new Date(isoString).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
-function getPoints(data, key) {
-  const values = data.map((d) => d[key] || 0);
-  const maxVal = Math.max(...values, 1);
-  const W = 500, H = 150, P = 10;
-  return data.map((d, i) => {
-    const x = P + (i / Math.max(data.length - 1, 1)) * (W - 2 * P);
-    const y = H - P - ((d[key] || 0) / maxVal) * (H - 2 * P);
-    return { x, y, value: d[key] || 0, label: formatTime(d.timestamp) };
-  });
+/** Line segments with real gaps: a missing hour breaks the line instead of dropping to zero. */
+function buildPath(points) {
+  let path = "", open = false;
+  for (const p of points) {
+    if (p.y === null) { open = false; continue; }
+    path += `${open ? "L" : "M"} ${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
+    open = true;
+  }
+  return path;
 }
 
 export default function Analytics({ history, loading }) {
-  const [activeMetric, setActiveMetric] = useState("pm25");
+  const [metric, setMetric] = useState("pm25");
 
-  // Build (dayOfWeek-hour) → value grid from real timestamps
-  const heatmapData = useMemo(() => {
-    const grid = {};
-    if (!history) return grid;
-    history.forEach((record) => {
-      const d = new Date(record.timestamp);
-      const key = `${d.getDay()}-${d.getHours()}`;
-      grid[key] = record[activeMetric] ?? 0;
+  const days = useMemo(() => {
+    const byDay = new Map();
+    (history || []).forEach((r) => {
+      const d = new Date(r.timestamp);
+      const key = d.toLocaleDateString([], { weekday: "short", day: "numeric" });
+      if (!byDay.has(key)) byDay.set(key, {});
+      byDay.get(key)[d.getHours()] = r[metric];
     });
-    return grid;
-  }, [history, activeMetric]);
+    return [...byDay];
+  }, [history, metric]);
 
   if (loading) {
     return (
@@ -45,77 +43,77 @@ export default function Analytics({ history, loading }) {
     );
   }
 
-  if (!history || history.length === 0) {
-    return <p className="empty-state">No historical analytics available for this station.</p>;
+  const values = (history || []).map((r) => r[metric]).filter(isNum);
+  if (values.length === 0) {
+    return <p className="empty-state">No recent {LABELS[metric]} readings for this station.</p>;
   }
 
-  const points = getPoints(history, activeMetric);
-  const pathData = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
-  const sparsePoints = points.filter((_, i) => i % Math.max(1, Math.floor(points.length / 8)) === 0);
+  const max = Math.max(...values, 1);
+  const points = history.map((r, i) => ({
+    x: P + (i / Math.max(history.length - 1, 1)) * (W - 2 * P),
+    y: isNum(r[metric]) ? H - P - (r[metric] / max) * (H - 2 * P - 10) : null,
+    value: r[metric],
+    label: new Date(r.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+  }));
+  const step = Math.max(1, Math.floor(points.length / 8));
 
   return (
     <div className="analytics-root">
-      {/* Metric selector */}
       <div className="analytics-tab-row">
-        {["pm25", "no2"].map((m) => (
+        {Object.keys(LABELS).map((m) => (
           <button
             key={m}
-            onClick={() => setActiveMetric(m)}
-            className={`analytics-tab-btn${activeMetric === m ? " active" : " inactive"}`}
+            onClick={() => setMetric(m)}
+            className={`analytics-tab-btn${metric === m ? " active" : " inactive"}`}
           >
-            {m === "pm25" ? "PM2.5 Trend" : "NO₂ Trend"}
+            {LABELS[m]} trend
           </button>
         ))}
       </div>
 
-      {/* SVG trend chart */}
       <div className="analytics-chart-box">
-        <h4 className="analytics-chart-title">Historical Ingestion Cycles (Last 72h)</h4>
-        <svg viewBox="0 0 500 150" style={{ width: "100%", height: "auto", overflow: "visible" }}>
-          <line x1="10" y1="10"  x2="490" y2="10"  stroke="var(--border-soft)" strokeDasharray="3" />
-          <line x1="10" y1="75"  x2="490" y2="75"  stroke="var(--border-soft)" strokeDasharray="3" />
-          <line x1="10" y1="140" x2="490" y2="140" stroke="var(--border-soft)" strokeDasharray="3" />
-          <path d={pathData} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          {sparsePoints.map((p, idx) => (
-            <g key={idx}>
-              <circle cx={p.x} cy={p.y} r="3.5" fill="#fff" stroke="#3b82f6" strokeWidth="2" />
-              <text x={p.x} y={p.y - 8} textAnchor="middle" fill="var(--text-2)" fontSize="7.5" fontWeight="bold">
-                {p.value.toFixed(0)}
-              </text>
-              <text x={p.x} y="148" textAnchor="middle" fill="var(--text-3)" fontSize="7">
-                {p.label}
-              </text>
+        <h4 className="analytics-chart-title">Hourly {LABELS[metric]}, last 72 hours of readings (µg/m³)</h4>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", overflow: "visible" }}
+          role="img" aria-label={`Hourly ${LABELS[metric]} from ${formatValue(Math.min(...values))} to ${formatValue(max)} µg/m³`}>
+          {[10, 75, 140].map((y) => (
+            <line key={y} x1="10" y1={y} x2="490" y2={y} stroke="var(--border-soft)" strokeDasharray="3" />
+          ))}
+          <path d={buildPath(points)} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          {points.map((p, i) => i % step === 0 && (
+            <g key={i}>
+              {p.y !== null && (
+                <>
+                  <circle cx={p.x} cy={p.y} r="3.5" fill="#fff" stroke="#3b82f6" strokeWidth="2" />
+                  <text x={p.x} y={p.y - 8} textAnchor="middle" fill="var(--text-2)" fontSize="7.5" fontWeight="bold">
+                    {formatValue(p.value)}
+                  </text>
+                </>
+              )}
+              <text x={p.x} y="148" textAnchor="middle" fill="var(--text-3)" fontSize="7">{p.label}</text>
             </g>
           ))}
         </svg>
       </div>
 
-      {/* Heatmap — real (day, hour) → value mapping */}
       <div className="analytics-heatmap-section">
-        <h4 className="analytics-heatmap-title">Spatiotemporal Exposure Grid (CPCB Bands)</h4>
+        <h4 className="analytics-heatmap-title">{LABELS[metric]} by day and hour (CPCB concentration bands)</h4>
         <div className="heatmap-grid">
-          {/* Hour header */}
           <div className="heatmap-hour-header">
             {HOURS.filter((h) => h % 3 === 0).map((h) => (
               <span key={h} className="heatmap-hour-label">{h}h</span>
             ))}
           </div>
-          {/* Day rows */}
-          {WEEKDAYS.map((day, dIdx) => (
+          {days.map(([day, hours]) => (
             <div key={day} className="heatmap-day-row">
               <span className="heatmap-day-label">{day}</span>
               <div className="heatmap-cells-row">
-                {HOURS.map((h) => {
-                  const val = heatmapData[`${dIdx}-${h}`];
-                  const colorClass = val !== undefined ? getHeatClass(val) : "heat-empty";
-                  return (
-                    <div
-                      key={h}
-                      className={`heatmap-cell ${colorClass}`}
-                      title={`${day} ${h}:00 — ${val !== undefined ? val.toFixed(1) : "No data"}`}
-                    />
-                  );
-                })}
+                {HOURS.map((h) => (
+                  <div
+                    key={h}
+                    className={`heatmap-cell ${getHeatClass(hours[h], metric)}`}
+                    title={`${day}, ${h}:00: ${isNum(hours[h]) ? `${hours[h].toFixed(1)} µg/m³` : "no reading"}`}
+                  />
+                ))}
               </div>
             </div>
           ))}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useStations } from "@/hooks/useStations";
 import { useStationDetail } from "@/hooks/useStationDetail";
@@ -17,10 +17,9 @@ export default function Dashboard() {
   const [activeMapLayer, setActiveMapLayer] = useState("aqi");
   const [showAlertPanel, setShowAlertPanel] = useState(false);
   const [countdown, setCountdown] = useState(300);
-  const hasSyncedRef = useRef(false);
 
   const { stations, loading: stationsLoading, error: stationsError, lastUpdated, refresh } = useStations();
-  const { history, forecasts, intelligence, alerts, loading: detailLoading } = useStationDetail(selectedStationId);
+  const { history, forecasts, alerts, loading: detailLoading } = useStationDetail(selectedStationId);
   const { syncing, syncOk, syncError, handleSync } = useSync(refresh);
 
   // Set first station as default once loaded
@@ -29,13 +28,6 @@ export default function Dashboard() {
       setSelectedStationId(stations[0].id);
     }
   }, [stations, selectedStationId]);
-
-  // Automatically sync CPCB live data on launch
-  useEffect(() => {
-    if (hasSyncedRef.current) return;
-    hasSyncedRef.current = true;
-    handleSync();
-  }, [handleSync]);
 
   // Countdown timer — only runs on /dashboard
   useEffect(() => {
@@ -73,7 +65,7 @@ export default function Dashboard() {
       />
 
       {error && <Banner variant="error">{error}</Banner>}
-      {syncOk && <Banner variant="success">Updated CPCB live measurements. Refreshing…</Banner>}
+      {syncOk && <Banner variant="success">Live readings updated.</Banner>}
 
       <div className="dashboard-grid">
         {/* Map column */}
@@ -111,10 +103,9 @@ export default function Dashboard() {
         <RightPanel
           forecasts={forecasts}
           history={history}
-          intelligence={intelligence}
           stationId={selectedStationId}
           stations={stations}
-          loading={detailLoading}
+          loading={stationsLoading || detailLoading}
         />
       </div>
     </div>

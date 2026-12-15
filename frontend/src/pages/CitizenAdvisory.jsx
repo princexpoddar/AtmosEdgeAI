@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useStations } from "@/hooks/useStations";
 import { askCitizenAI, getRegionalAdvisory } from "@/services/api";
+import { formatValue, getAqiColor } from "@/constants/aqi";
 import Navbar from "@/components/layout/Navbar";
 import Spinner from "@/components/ui/Spinner";
 import { Send, Bot } from "lucide-react";
@@ -128,17 +129,17 @@ export default function CitizenAdvisory() {
       const aiMsg = {
         sender: "ai",
         text: res.reply,
-        model: res.model_used || "Google Gemma 2",
+        model: res.model_used || "Built-in guidance",
         lang: selectedLang,
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setChatLog((prev) => [...prev, aiMsg]);
-    } catch (_err) {
+    } catch {
       setChatLog((prev) => [
         ...prev,
         {
           sender: "ai",
-          text: "Unable to reach Gemma AI engine. Please verify server connectivity.",
+          text: "The assistant cannot be reached. Check that the server is running, then try again.",
           model: "Error",
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
@@ -162,7 +163,7 @@ export default function CitizenAdvisory() {
             Citizen Health Risk Advisory System
           </h2>
           <p style={{ fontSize: 13, color: "var(--text-2)", margin: "3px 0 0 0" }}>
-            Real-Time Multi-Lingual Citizen Environmental Health Advisor — Powered by Google Gemma 2
+            Health guidance from current readings and the forecast, in six languages. This is not medical advice.
           </p>
         </div>
 
@@ -174,7 +175,7 @@ export default function CitizenAdvisory() {
 
             {/* Station Selector Card */}
             <div className="card" style={{ padding: 16 }}>
-              <h4 className="card-title" style={{ marginBottom: 10 }}>Select Station Catchment</h4>
+              <h4 className="card-title" style={{ marginBottom: 10 }}>Select a station</h4>
               <select
                 className="chat-input-field"
                 value={selectedStationId}
@@ -184,7 +185,7 @@ export default function CitizenAdvisory() {
               >
                 {stations.map((st) => (
                   <option key={st.id} value={st.id}>
-                    📍 {st.name} ({st.city})
+                    {st.name} ({st.city})
                   </option>
                 ))}
               </select>
@@ -196,7 +197,7 @@ export default function CitizenAdvisory() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                   <div>
                     <span style={{ fontSize: 11, fontWeight: 600, color: "var(--accent)", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                      CATCHMENT PROFILE
+                      STATION
                     </span>
                     <h3 style={{ fontSize: 15, fontWeight: 700, margin: "2px 0 0 0", color: "var(--text-1)" }}>
                       {stationAdvisory.station_name}
@@ -207,10 +208,7 @@ export default function CitizenAdvisory() {
                   </div>
                   <span
                     className="badge"
-                    style={{
-                      background: stationAdvisory.category === "Good" ? "var(--green-dim)" : stationAdvisory.category === "Satisfactory" ? "var(--yellow-dim)" : "var(--red-dim)",
-                      color: stationAdvisory.category === "Good" ? "var(--green)" : stationAdvisory.category === "Satisfactory" ? "var(--yellow)" : "var(--red)",
-                    }}
+                    style={{ background: `${getAqiColor(stationAdvisory.aqi)}22`, color: getAqiColor(stationAdvisory.aqi) }}
                   >
                     {stationAdvisory.category}
                   </span>
@@ -218,20 +216,20 @@ export default function CitizenAdvisory() {
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12, color: "var(--text-2)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid var(--border-soft)" }}>
-                    <span>PM2.5</span>
-                    <strong style={{ color: "var(--text-1)" }}>{stationAdvisory.pm25} µg/m³</strong>
+                    <span>PM2.5 (24 h mean)</span>
+                    <strong style={{ color: "var(--text-1)" }}>{formatValue(stationAdvisory.pm25, 1)} µg/m³</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid var(--border-soft)" }}>
-                    <span>NO2</span>
-                    <strong style={{ color: "var(--text-1)" }}>{stationAdvisory.no2} µg/m³</strong>
+                    <span>NO₂ (24 h mean)</span>
+                    <strong style={{ color: "var(--text-1)" }}>{formatValue(stationAdvisory.no2, 1)} µg/m³</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid var(--border-soft)" }}>
-                    <span>SPCB</span>
+                    <span>Regulator</span>
                     <strong style={{ color: "var(--purple)", fontSize: 11 }}>{stationAdvisory.spcb_authority}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0" }}>
-                    <span>Vulnerability</span>
-                    <strong style={{ color: "var(--text-1)" }}>{stationAdvisory.vulnerability_level}</strong>
+                    <span>Next 24 hours</span>
+                    <strong style={{ color: "var(--text-1)" }}>{stationAdvisory.forecast_category_24h ?? "No forecast"}</strong>
                   </div>
                 </div>
               </div>
@@ -241,7 +239,7 @@ export default function CitizenAdvisory() {
             <div className="card" style={{ padding: 16 }}>
               <h4 className="card-title" style={{ marginBottom: 4 }}>AI Response Language</h4>
               <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 10px 0" }}>
-                Gemma AI will reply in the selected native script
+                Answers use the selected language
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
                 {LANGUAGES.map((l) => {
@@ -253,7 +251,6 @@ export default function CitizenAdvisory() {
                       className={`btn ${isSel ? "btn-primary" : "btn-secondary"} btn-sm`}
                       style={{ justifyContent: "center", gap: 6 }}
                     >
-                      <span>{l.icon}</span>
                       <span>{l.label}</span>
                     </button>
                   );
@@ -278,10 +275,10 @@ export default function CitizenAdvisory() {
                   <Bot size={16} />
                 </div>
                 <div>
-                  <span style={{ fontWeight: 600, color: "var(--text-1)" }}>Google Gemma 2 Health Assistant</span>
+                  <span style={{ fontWeight: 600, color: "var(--text-1)" }}>Health assistant</span>
                   <div style={{ fontSize: 11, color: "var(--text-3)", display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span className="live-pulse" />
-                    <span>Real-Time CAAQMS Telemetry Linked</span>
+                    <span>Uses the latest station readings</span>
                   </div>
                 </div>
               </div>
@@ -315,7 +312,7 @@ export default function CitizenAdvisory() {
                   <div className="chat-bubble ai" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <Spinner size="sm" />
                     <span style={{ fontSize: 12, color: "var(--text-2)" }}>
-                      Generating {activeLang?.label} health advice from live telemetry…
+                      Writing an answer in {activeLang?.label}…
                     </span>
                   </div>
                 </div>
@@ -347,7 +344,6 @@ export default function CitizenAdvisory() {
                     className="prompt-chip-btn"
                     style={{ flexShrink: 0 }}
                   >
-                    <span>{chip.icon}</span>
                     <span style={{ whiteSpace: "nowrap" }}>{chip.text}</span>
                   </button>
                 ))}

@@ -15,7 +15,7 @@ export function useStations() {
     setLoading(true);
     setError(null);
 
-    Promise.all([getStations(), getMonitoring()])
+    Promise.all([getStations(), getMonitoring().catch(() => null)])
       .then(([stList, monitor]) => {
         if (cancelled) return;
         setRawStations(stList);
@@ -25,7 +25,7 @@ export function useStations() {
       .catch((err) => {
         if (cancelled) return;
         console.error("[useStations] fetch failed:", err);
-        setError("Database server offline. Using locally cached datasets.");
+        setError("Cannot reach the AtmosEdgeAI server. Start the backend, then refresh.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -36,7 +36,7 @@ export function useStations() {
 
   // Memoised list sorted by AQI descending
   const stations = useMemo(
-    () => [...rawStations].sort((a, b) => b.aqi - a.aqi),
+    () => [...rawStations].sort((a, b) => (b.aqi ?? -1) - (a.aqi ?? -1)),
     [rawStations]
   );
 
