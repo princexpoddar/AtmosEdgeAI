@@ -3,7 +3,7 @@ import { MapContainer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Search } from "lucide-react";
-import { formatValue, getAqiColor } from "@/constants/aqi";
+import { formatValue, getAqiColor, getAqiInk } from "@/constants/aqi";
 import Skeleton from "@/components/ui/Skeleton";
 
 // Fix default leaflet icon paths broken by bundlers
@@ -16,7 +16,7 @@ L.Icon.Default.mergeOptions({
 
 // Each layer: the number on the pill and its colour.
 const LAYERS = {
-  aqi: { text: (s) => formatValue(s.aqi), color: (s) => getAqiColor(s.aqi) },
+  aqi: { text: (s) => formatValue(s.aqi), color: (s) => getAqiColor(s.aqi), ink: (s) => getAqiInk(s.aqi) },
   weather: {
     text: (s) => (s.temp == null ? "–" : `${Math.round(s.temp)}°`),
     color: ({ temp: t }) => (t == null ? "#64748b" : t < 10 ? "#3b82f6" : t < 20 ? "#06b6d4" : t < 30 ? "#10b981" : t < 38 ? "#f59e0b" : "#ef4444"),
@@ -29,13 +29,14 @@ const LAYERS = {
 };
 
 function buildIcon(station, isSelected, layer) {
-  const { text, color } = LAYERS[layer] ?? LAYERS.aqi;
+  const { text, color, ink } = LAYERS[layer] ?? LAYERS.aqi;
   const c = color(station);
+  const fg = ink ? ink(station) : "#fff";
   return L.divIcon({
     className: "custom-map-marker-container",
     html: `
       <div class="custom-marker-pulsing${isSelected ? " active" : ""}" style="background-color:${c}"></div>
-      <div class="custom-marker-pill${isSelected ? " selected" : ""}" style="background-color:${c};border-color:${c}">
+      <div class="custom-marker-pill${isSelected ? " selected" : ""}" style="background-color:${c};border-color:${c};color:${fg}">
         <span>${text(station)}</span>
       </div>
     `,

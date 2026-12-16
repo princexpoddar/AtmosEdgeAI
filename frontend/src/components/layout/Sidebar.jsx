@@ -5,7 +5,7 @@ import Skeleton from "@/components/ui/Skeleton";
 export default function Sidebar({ stations, selectedStationId, onSelectStation, loading }) {
   return (
     <div className="card station-dir-card">
-      <h3 className="station-dir-title">CPCB Station Directory</h3>
+      <h3 className="station-dir-title">CPCB station directory</h3>
       <div className="station-dir-list">
         {loading
           ? Array.from({ length: 5 }).map((_, i) => (

@@ -3,16 +3,18 @@
  * All components and hooks that derive AQI category, color, or label must import from here.
  */
 
+// Colours are the CPCB category colours, defined once as CSS variables in App.css.
+// `ink` is the text colour that stays readable on the category colour.
 export const AQI_THRESHOLDS = [
-  { max: 50,       slug: "good",         label: "Good",         color: "#10b981" },
-  { max: 100,      slug: "satisfactory", label: "Satisfactory", color: "#3b82f6" },
-  { max: 200,      slug: "moderate",     label: "Moderate",     color: "#f59e0b" },
-  { max: 300,      slug: "poor",         label: "Poor",         color: "#ef4444" },
-  { max: 400,      slug: "very-poor",    label: "Very Poor",    color: "#8b5cf6" },
-  { max: Infinity, slug: "severe",       label: "Severe",       color: "#7c2d12" },
+  { max: 50,       range: "0–50",    slug: "good",         label: "Good",         color: "var(--aqi-good)",         ink: "#fff" },
+  { max: 100,      range: "51–100",  slug: "satisfactory", label: "Satisfactory", color: "var(--aqi-satisfactory)", ink: "#14130f" },
+  { max: 200,      range: "101–200", slug: "moderate",     label: "Moderate",     color: "var(--aqi-moderate)",     ink: "#14130f" },
+  { max: 300,      range: "201–300", slug: "poor",         label: "Poor",         color: "var(--aqi-poor)",         ink: "#fff" },
+  { max: 400,      range: "301–400", slug: "very-poor",    label: "Very Poor",    color: "var(--aqi-very-poor)",    ink: "#fff" },
+  { max: Infinity, range: "401+",    slug: "severe",       label: "Severe",       color: "var(--aqi-severe)",       ink: "#fff" },
 ];
 
-const NO_DATA = { slug: "unavailable", label: "No data", color: "#64748b" };
+const NO_DATA = { slug: "unavailable", label: "No data", color: "var(--aqi-none)", ink: "#fff" };
 
 function band(aqi) {
   if (typeof aqi !== "number" || !Number.isFinite(aqi)) return NO_DATA;
@@ -24,6 +26,9 @@ export const getAqiSlug = (aqi) => band(aqi).slug;
 
 /** Hex colour of the category. */
 export const getAqiColor = (aqi) => band(aqi).color;
+
+/** Text colour that is readable on the category colour. */
+export const getAqiInk = (aqi) => band(aqi).ink;
 
 /** Human-readable category. */
 export const getAqiLabel = (aqi) => band(aqi).label;

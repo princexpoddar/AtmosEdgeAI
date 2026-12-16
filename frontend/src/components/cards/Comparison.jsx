@@ -27,13 +27,13 @@ export default function Comparison({ stations }) {
     <div className="comparison-root">
       <div className="comparison-selector-row">
         <div className="comparison-selector">
-          <label className="comparison-selector-label">Compare Station A</label>
+          <label className="comparison-selector-label">Compare station A</label>
           <select className="select-control" value={stationIdA} onChange={(e) => setStationIdA(e.target.value)}>
             {stations.map((st) => <option key={st.id} value={st.id}>{st.name} ({st.city})</option>)}
           </select>
         </div>
         <div className="comparison-selector">
-          <label className="comparison-selector-label">Compare Station B</label>
+          <label className="comparison-selector-label">Compare station B</label>
           <select className="select-control" value={stationIdB} onChange={(e) => setStationIdB(e.target.value)}>
             {stations.map((st) => <option key={st.id} value={st.id}>{st.name} ({st.city})</option>)}
           </select>

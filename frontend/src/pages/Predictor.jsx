@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { submitPrediction } from "@/services/api";
-import { formatValue, getAqiColor, getAqiLabel, getAqiSlug } from "@/constants/aqi";
+import { AQI_THRESHOLDS, formatValue, getAqiColor, getAqiSlug } from "@/constants/aqi";
 import Navbar from "@/components/layout/Navbar";
 import Spinner from "@/components/ui/Spinner";
 import { useStations } from "@/hooks/useStations";
@@ -43,20 +43,20 @@ function GaugeRing({ aqi, size = 160 }) {
       {/* Value arc */}
       <circle
         cx={size / 2} cy={size / 2} r={r}
-        fill="none" stroke={color} strokeWidth="12"
+        fill="none" strokeWidth="12"
         strokeDasharray={`${stroke} ${circ}`}
         strokeDashoffset={-offset}
         strokeLinecap="round"
         transform={`rotate(135 ${size / 2} ${size / 2})`}
-        style={{ transition: "stroke-dasharray 0.8s cubic-bezier(.4,0,.2,1), stroke 0.4s" }}
+        style={{ stroke: color, transition: "stroke-dasharray 0.4s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s" }}
       />
       {/* Center text */}
-      <text x={size / 2} y={size / 2 - 8} textAnchor="middle" fill={color}
-        fontSize="28" fontWeight="700" fontFamily="inherit">
+      <text x={size / 2} y={size / 2 - 8} textAnchor="middle" style={{ fill: color }}
+        fontSize="28" fontWeight="600" fontFamily="inherit">
         {Math.round(aqi)}
       </text>
       <text x={size / 2} y={size / 2 + 14} textAnchor="middle" fill="var(--text-3)"
-        fontSize="10" fontWeight="600" letterSpacing="0.1em" fontFamily="inherit">
+        fontSize="11" fontWeight="500" fontFamily="inherit">
         AQI
       </text>
     </svg>
@@ -79,10 +79,8 @@ function PollutantBar({ value, meta }) {
       <div className="pred-poll-track">
         <div className="pred-poll-fill" style={{
           width: `${pct}%`,
-          background: over
-            ? "linear-gradient(90deg,var(--orange),var(--red))"
-            : "linear-gradient(90deg,var(--green),var(--accent))",
-          transition: "width 0.7s cubic-bezier(.4,0,.2,1)",
+          background: over ? "var(--red)" : "var(--green)",
+          transition: "width 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
         }} />
         {/* WHO safe limit marker */}
         <div className="pred-poll-marker" style={{ left: `${who}%` }} title={`WHO limit: ${meta.who} ${meta.unit}`} />
@@ -201,7 +199,7 @@ export default function Predictor({ stations: propStations }) {
               ) : (
                 <form onSubmit={handleSubmit} className="pred-form">
                   <div className="pred-field">
-                    <label className="pred-label">Monitoring Station</label>
+                    <label className="pred-label">Monitoring station</label>
                     <div className="pred-select-wrap">
                       <select
                         className="pred-select"
@@ -219,7 +217,7 @@ export default function Predictor({ stations: propStations }) {
                   </div>
 
                   <div className="pred-field">
-                    <label className="pred-label">Forecast Horizon</label>
+                    <label className="pred-label">Forecast horizon</label>
                     <div className="pred-horizon-group">
                       {[24, 48, 72].map((h) => (
                         <button
@@ -314,20 +312,13 @@ export default function Predictor({ stations: propStations }) {
 
             {/* AQI scale legend */}
             <div className="pred-info-card">
-              <h4 className="pred-info-title">CPCB AQI Scale Reference</h4>
+              <h4 className="pred-info-title">CPCB AQI scale</h4>
               <div className="pred-aqi-scale">
-                {[
-                  { range: "0–50",   label: "Good",         color: "#10b981", bg: "rgba(16,185,129,0.1)" },
-                  { range: "51–100", label: "Satisfactory", color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
-                  { range: "101–200",label: "Moderate",     color: "#f59e0b", bg: "rgba(245,158,11,0.1)" },
-                  { range: "201–300",label: "Poor",         color: "#ef4444", bg: "rgba(239,68,68,0.1)" },
-                  { range: "301–400",label: "Very Poor",    color: "#8b5cf6", bg: "rgba(139,92,246,0.1)" },
-                  { range: "401+",   label: "Severe",       color: "#7c2d12", bg: "rgba(124,45,18,0.15)" },
-                ].map(({ range, label, color, bg }) => (
+                {AQI_THRESHOLDS.map(({ range, label, color, slug: rowSlug }) => (
                   <div
                     key={range}
-                    className={`pred-scale-row${slug === label.toLowerCase().replace(" ","-") ? " active" : ""}`}
-                    style={{ "--sc": color, background: slug && getAqiLabel(result?.aqi) === label ? bg : "transparent" }}
+                    className={`pred-scale-row${slug === rowSlug ? " active" : ""}`}
+                    style={{ "--sc": color, background: slug === rowSlug ? `color-mix(in srgb, ${color} 12%, transparent)` : "transparent" }}
                   >
                     <div className="pred-scale-dot" style={{ background: color }} />
                     <span className="pred-scale-label">{label}</span>
