@@ -113,7 +113,7 @@ export default function Enforcement() {
         {/* Top Command Bar & Station Filter */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
           <div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: "var(--text-1)" }}>
+            <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0, color: "var(--text-1)" }}>
               Municipal Enforcement Command Center
             </h2>
             <p style={{ fontSize: 13, color: "var(--text-2)", margin: "2px 0 0 0" }}>
@@ -181,7 +181,7 @@ export default function Enforcement() {
                   {es.headline ?? "Municipal Command Center"}
                 </h3>
                 <span className={`enforcement-status-badge ${isCritical ? "critical" : "normal"}`}>
-                  {isCritical ? "ACTION REQUIRED" : noData ? "NO DATA" : es.high_count > 0 ? "WATCH" : "NORMAL OPERATIONS"}
+                  {isCritical ? "Action required" : noData ? "No data" : es.high_count > 0 ? "Watch" : "Normal operations"}
                 </span>
               </div>
               <p className="enforcement-summary-text">
@@ -196,7 +196,7 @@ export default function Enforcement() {
 
             {profile && (
               <div className="card" style={{ padding: "16px", marginBottom: "16px" }}>
-                <h3 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 4px 0", color: "var(--text-1)" }}>
+                <h3 style={{ fontSize: 17, fontWeight: 600, margin: "0 0 4px 0", color: "var(--text-1)" }}>
                   {profile.station_name} ({profile.city})
                 </h3>
                 <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -375,8 +375,8 @@ export default function Enforcement() {
                 ["Most polluted city", comparativeData.highest_risk_city, "Highest", "var(--red)"],
               ].map(([title, city, word, color]) => (
                 <div key={title} className="card" style={{ padding: 16, borderLeft: `3px solid ${color}` }}>
-                  <span style={{ fontSize: 12, color, fontWeight: 700 }}>{title}</span>
-                  <h3 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-1)", margin: "4px 0" }}>{city ?? "–"}</h3>
+                  <span style={{ fontSize: 12, color, fontWeight: 500 }}>{title}</span>
+                  <h3 style={{ fontSize: 22, fontWeight: 600, color: "var(--text-1)", margin: "4px 0" }}>{city ?? "–"}</h3>
                   <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0 }}>
                     {word} mean PM2.5 over the last {comparativeData.window_days} days among the cities monitored here.
                   </p>

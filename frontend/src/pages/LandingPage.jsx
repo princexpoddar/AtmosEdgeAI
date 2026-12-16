@@ -115,11 +115,11 @@ export default function LandingPage() {
             </p>
             <div className="landing-metric-grid">
               <div>
-                <span className="landing-metric-label">OUR ERROR (µg/m³)</span>
+                <span className="landing-metric-label">Our error (µg/m³)</span>
                 <strong className="landing-metric-val-green">{formatValue(test?.mae, 1)}</strong>
               </div>
               <div>
-                <span className="landing-metric-label">REPEATING YESTERDAY</span>
+                <span className="landing-metric-label">Repeating yesterday</span>
                 <strong className="landing-metric-val-blue">{formatValue(test?.persistence_mae, 1)}</strong>
               </div>
             </div>
@@ -127,7 +127,7 @@ export default function LandingPage() {
           <div className="landing-checklist">
             {CHECKLIST.map((item) => (
               <div key={item} className="landing-check-row">
-                <CheckCircle2 size={14} color="#10b981" />
+                <CheckCircle2 size={14} color="var(--text-3)" />
                 <span>{item}</span>
               </div>
             ))}

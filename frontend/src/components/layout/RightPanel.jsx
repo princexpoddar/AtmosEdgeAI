@@ -106,13 +106,13 @@ function StationDetailHeader({ station, loading }) {
   const getBadgeColors = (status) => {
     switch (status) {
       case "LIVE":
-        return { bg: "rgba(34, 197, 94, 0.12)", fg: "#4ade80", dot: "#22c55e" };
+        return { bg: "var(--green-dim)", fg: "var(--green)", dot: "var(--green)" };
       case "DELAYED":
-        return { bg: "rgba(234, 179, 8, 0.12)", fg: "#facc15", dot: "#eab308" };
+        return { bg: "var(--yellow-dim)", fg: "var(--yellow)", dot: "var(--yellow)" };
       case "STALE":
-        return { bg: "rgba(249, 115, 22, 0.12)", fg: "#fb923c", dot: "#f97316" };
+        return { bg: "var(--orange-dim)", fg: "var(--orange)", dot: "var(--orange)" };
       default:
-        return { bg: "rgba(148, 163, 184, 0.12)", fg: "#cbd5e1", dot: "#94a6b8" };
+        return { bg: "var(--bg-4)", fg: "var(--text-2)", dot: "var(--text-3)" };
     }
   };
 
@@ -134,11 +134,10 @@ function StationDetailHeader({ station, loading }) {
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              padding: "5px 12px",
+              padding: "4px 12px",
               borderRadius: "20px",
-              fontSize: "11px",
-              fontWeight: "600",
-              textTransform: "uppercase",
+              fontSize: "12px",
+              fontWeight: "500",
               backgroundColor: colors.bg,
               color: colors.fg
             }}
@@ -183,7 +182,7 @@ function StationDetailHeader({ station, loading }) {
           <strong className="station-detail-value">{fmt(station.humidity, 0)} <span className="station-detail-unit">%</span></strong>
         </div>
         <div className="station-detail-metric-item">
-          <span className="station-detail-label">Wind Speed</span>
+          <span className="station-detail-label">Wind speed</span>
           <strong className="station-detail-value">{fmt(station.wind_speed)} <span className="station-detail-unit">km/h</span></strong>
         </div>
       </div>
@@ -236,8 +235,8 @@ function RegionalAdvisoryCard({ stationId }) {
   return (
     <div className="card" style={{ padding: 16, marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: "var(--accent)", letterSpacing: 0.5, textTransform: "uppercase" }}>
-          Citizen Health Advisory
+        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-2)" }}>
+          Citizen health advisory
         </span>
 
         {/* Language Switcher */}

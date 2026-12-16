@@ -21,7 +21,6 @@ export default function Navbar({
     <header className="topbar">
       <div className="topbar-brand" onClick={() => navigate("/")} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && navigate("/")}>
         <span className="brand-name">AtmosEdgeAI</span>
-        <span className="brand-version">v3.0</span>
       </div>
 
       {location.pathname !== "/" && (
@@ -76,7 +75,7 @@ export default function Navbar({
       {showAlertPanel && (
         <div className="alert-drawer">
           <div className="alert-drawer-header">
-            <h4 className="alert-drawer-title">Alerts &amp; Advisories</h4>
+            <h4 className="alert-drawer-title">Alerts and advisories</h4>
             <button className="alert-drawer-close" onClick={onToggleAlerts} aria-label="Close alerts">
               <X size={14} />
             </button>

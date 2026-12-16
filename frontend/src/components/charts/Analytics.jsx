@@ -78,12 +78,12 @@ export default function Analytics({ history, loading }) {
           {[10, 75, 140].map((y) => (
             <line key={y} x1="10" y1={y} x2="490" y2={y} stroke="var(--border-soft)" strokeDasharray="3" />
           ))}
-          <path d={buildPath(points)} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={buildPath(points)} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           {points.map((p, i) => i % step === 0 && (
             <g key={i}>
               {p.y !== null && (
                 <>
-                  <circle cx={p.x} cy={p.y} r="3.5" fill="#fff" stroke="#3b82f6" strokeWidth="2" />
+                  <circle cx={p.x} cy={p.y} r="3.5" style={{ fill: "var(--bg-2)", stroke: "var(--accent)" }} strokeWidth="2" />
                   <text x={p.x} y={p.y - 8} textAnchor="middle" fill="var(--text-2)" fontSize="7.5" fontWeight="bold">
                     {formatValue(p.value)}
                   </text>

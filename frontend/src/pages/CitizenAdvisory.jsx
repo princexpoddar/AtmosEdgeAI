@@ -159,7 +159,7 @@ export default function CitizenAdvisory() {
 
         {/* Page Title Header */}
         <div style={{ marginBottom: 16 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: "var(--text-1)" }}>
+          <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0, color: "var(--text-1)" }}>
             Citizen Health Risk Advisory System
           </h2>
           <p style={{ fontSize: 13, color: "var(--text-2)", margin: "3px 0 0 0" }}>
@@ -196,10 +196,10 @@ export default function CitizenAdvisory() {
               <div className="card" style={{ padding: 16, flex: 1, display: "flex", flexDirection: "column" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                   <div>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: "var(--accent)", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                      STATION
+                    <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text-3)" }}>
+                      Station
                     </span>
-                    <h3 style={{ fontSize: 15, fontWeight: 700, margin: "2px 0 0 0", color: "var(--text-1)" }}>
+                    <h3 style={{ fontSize: 15, fontWeight: 600, margin: "2px 0 0 0", color: "var(--text-1)" }}>
                       {stationAdvisory.station_name}
                     </h3>
                     <span style={{ fontSize: 12, color: "var(--text-3)" }}>
@@ -208,7 +208,7 @@ export default function CitizenAdvisory() {
                   </div>
                   <span
                     className="badge"
-                    style={{ background: `${getAqiColor(stationAdvisory.aqi)}22`, color: getAqiColor(stationAdvisory.aqi) }}
+                    style={{ background: `color-mix(in srgb, ${getAqiColor(stationAdvisory.aqi)} 14%, transparent)`, color: getAqiColor(stationAdvisory.aqi) }}
                   >
                     {stationAdvisory.category}
                   </span>
@@ -237,7 +237,7 @@ export default function CitizenAdvisory() {
 
             {/* Native Language Selector Card */}
             <div className="card" style={{ padding: 16 }}>
-              <h4 className="card-title" style={{ marginBottom: 4 }}>AI Response Language</h4>
+              <h4 className="card-title" style={{ marginBottom: 4 }}>AI response language</h4>
               <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 10px 0" }}>
                 Answers use the selected language
               </p>
@@ -327,7 +327,7 @@ export default function CitizenAdvisory() {
               background: "var(--bg-2)",
             }}>
               <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 8px 0", fontWeight: 500 }}>
-                SUGGESTED QUESTIONS
+                Suggested questions
               </p>
               <div style={{
                 display: "flex",
