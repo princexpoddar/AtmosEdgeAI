@@ -14,7 +14,7 @@ The hackathon submission and its sources:
 These were written before the forecasting rebuild. Their accuracy claims (for example MAE 14.2 AQI and R² 0.91) are not supported by any model in this repository. The [README](../README.md) has the measured results.
 
 ## images/
-Screenshots and figures used by the submission document. The model plots show the earlier models, not the current forecaster.
+`app-*.png` are current screenshots, used in the main README. The rest are screenshots and figures from the submission document. They show an earlier version of the app and its models.
 
 ## archive/
 Audits, plans and walkthroughs from earlier versions of the project, kept for reference. They describe code, models and figures that have since been replaced.
